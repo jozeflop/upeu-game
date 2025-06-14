@@ -1,0 +1,31 @@
+body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    /* Color de fondo principal de la universidad */
+    background-color: #023052;
+}
+
+#game-container {
+    margin: 0;
+    padding: 0;
+}
+
+/* Estilos para el input de texto en la escena del menú */
+.input-field {
+    padding: 12px;
+    font-size: 18px;
+    font-family: 'Courier New', Courier, monospace;
+    /* Borde con el color de acento */
+    border: 2px solid #00bfff;
+    /* Fondo ligeramente más oscuro que el principal */
+    background-color: #011a2f;
+    color: #ffffff;
+    width: 280px;
+    text-align: center;
+}
+
+.input-field:focus {
+    outline: none;
+    box-shadow: 0 0 10px #00bfff;
+}
