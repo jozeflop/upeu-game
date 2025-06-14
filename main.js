@@ -17,12 +17,11 @@ const config = {
         debug: false,
       },
     },
-    scene: [PreloadScene, StoryScene, TutorialScene, LevelSelectScene, Level1Scene, UIScene]
+    scene: [PreloadScene, StoryScene, TutorialScene, CharacterSelectScene, LevelSelectScene, Level1Scene, UIScene]
   };
   
 const game = new Phaser.Game(config);
 
-// Registro global para el progreso y el estado del sonido
 game.registry.set('unlockedLevels', 1);
 game.registry.set('musicMuted', false);
 game.registry.set('sfxMuted', false);
