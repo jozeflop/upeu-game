@@ -8,6 +8,27 @@ class StoryScene extends Phaser.Scene {
         const { width, height } = this.scale;
         this.cameras.main.setBackgroundColor('#000000');
 
+        // --- BOTÓN DE OMITIR ---
+        const skipButton = this.add.text(width - 20, 20, 'Omitir >>', {
+            fontSize: '20px',
+            fontFamily: '"Courier New", monospace',
+            color: '#aaaaaa',
+            backgroundColor: '#000000',
+            padding: { x: 10, y: 5 }
+        }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+
+        skipButton.on('pointerover', () => skipButton.setColor('#ffffff'));
+        skipButton.on('pointerout', () => skipButton.setColor('#aaaaaa'));
+        skipButton.on('pointerdown', () => {
+            // Detener el sonido y la animación de texto antes de cambiar de escena
+            if (this.typewriterSound && this.typewriterSound.isPlaying) {
+                this.typewriterSound.stop();
+            }
+            this.time.removeAllEvents(); // Detiene los delayedCall
+            this.scene.start('TutorialScene');
+        });
+        // -----------------------
+
         const storyText = [
             "Año 202X.",
             "Un inesperado ataque nuclear ha devastado la región.",
@@ -29,10 +50,15 @@ class StoryScene extends Phaser.Scene {
             wordWrap: { width: width - 100 }
         }).setOrigin(0.5);
 
-        const typewriterSound = this.sound.add('typewriter');
+        this.typewriterSound = this.sound.add('typewriter');
 
         const typeText = () => {
             if (line === storyText.length) {
+                if (this.typewriterSound.isPlaying) this.typewriterSound.stop();
+                
+                // Ocultar el botón de omitir y mostrar el de continuar
+                skipButton.setVisible(false);
+
                 const continueButton = this.add.text(width / 2, height - 100, 'INICIAR ENTRENAMIENTO >>', {
                     fontSize: '32px',
                     fontFamily: '"Courier New", monospace',
@@ -46,15 +72,14 @@ class StoryScene extends Phaser.Scene {
             }
 
             if (charIndex < storyText[line].length) {
-                // --- SONIDO SINCRONIZADO ---
-                // Reproduce un sonido corto por cada letra
                 if (!this.game.registry.get('sfxMuted')) {
-                    typewriterSound.play({ volume: 0.5 });
+                    this.typewriterSound.play({ volume: 0.5 });
                 }
                 textObject.text += storyText[line][charIndex];
                 charIndex++;
-                this.time.delayedCall(50, typeText); // Un poco más lento para que el sonido encaje
+                this.time.delayedCall(50, typeText);
             } else {
+                if (this.typewriterSound.isPlaying) this.typewriterSound.stop();
                 textObject.text += '\n\n';
                 charIndex = 0;
                 line++;
