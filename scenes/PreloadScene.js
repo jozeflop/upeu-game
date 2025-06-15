@@ -39,7 +39,15 @@ class PreloadScene extends Phaser.Scene {
         this.load.image('char2', 'assets/images/char2.png');
         this.load.image('char3', 'assets/images/char3.png');
         this.load.image('char4', 'assets/images/char4.png');
-        this.load.image('pause_button', 'assets/images/pause_button.png'); // Icono de pausa
+        this.load.image('pause_button', 'assets/images/pause_button.png');
+        
+        // --- NUEVOS ASSETS PARA NIVEL 2 ---
+        this.load.image('zombie-nivel2', 'assets/images/zombie-nivel2.png');
+        this.load.image('rayo', 'assets/images/rayo.png');
+
+        this.load.spritesheet('zombie-menu', 'assets/images/zombie-menu.png', {
+            frameWidth: 32, frameHeight: 32 
+        });
 
         // Cargando audio
         this.load.audio('gun_shot_single', 'assets/audio/gun_shot_single.mp3');
@@ -78,7 +86,5 @@ class PreloadScene extends Phaser.Scene {
         }
     }
     
-    create() {
-        // La lógica de inicio ya está en el evento 'complete' de la carga.
-    }
+    create() {}
 }

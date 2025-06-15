@@ -6,6 +6,8 @@ class Level1Scene extends Phaser.Scene {
     }
 
     create() {
+        this.isGameOver = false; // Bandera para controlar el estado del juego
+
         if (this.sound.context.state === 'suspended') {
             this.sound.context.resume();
         }
@@ -39,15 +41,17 @@ class Level1Scene extends Phaser.Scene {
         this.createWall(width * 0.5, height * 0.7, 128, 96);
 
         this.music = this.sound.add('ambient_music', { loop: true, volume: 0.4 });
-        if (!this.game.registry.get('musicMuted')) this.music.play();
+        if (!this.game.registry.get('musicMuted')) {
+            this.music.play();
+        }
 
         this.exitZone = this.add.rectangle(width - 32, height / 2, 64, 128, 0xff0000, 0.2).setStrokeStyle(2, 0xff0000);
         this.physics.world.enable(this.exitZone);
         this.exitZone.body.enable = false;
         this.exitText = this.add.text(this.exitZone.x, this.exitZone.y, 'BLOQUEADO', {color: '#ff0000'}).setOrigin(0.5);
 
-        const selectedCharKey = this.game.registry.get('selectedCharacterKey');
-        this.player = this.physics.add.sprite(100, height / 2, selectedCharKey).setScale(0.25).setDepth(10);
+        const selectedCharKey = this.game.registry.get('selectedCharacterKey') || 'char1';
+        this.player = this.physics.add.sprite(100, height / 2, selectedCharKey).setScale(0.3).setDepth(10);
         this.gun = this.add.sprite(this.player.x, this.player.y, 'gun').setOrigin(0.1, 0.5).setDepth(11);
         this.player.setCollideWorldBounds(true);
         this.physics.add.collider(this.player, this.walls);
@@ -83,7 +87,7 @@ class Level1Scene extends Phaser.Scene {
     }
 
     update(time) {
-        if (!this.player.active) return;
+        if (this.isGameOver) return;
 
         const speed = 300;
         this.player.setVelocity(0);
@@ -169,6 +173,7 @@ class Level1Scene extends Phaser.Scene {
     }
 
     enemyAttack() {
+        if (this.isGameOver) return;
         this.enemies.getChildren().forEach(enemy => {
             if (enemy.active) {
                 const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
@@ -199,17 +204,23 @@ class Level1Scene extends Phaser.Scene {
     }
 
     playerHitEnemy(player, enemy) {
+        if (this.isGameOver) return;
         this.cameras.main.shake(100, 0.02);
         this.events.emit('loseHealth', this.difficulty.damage);
         this.destroyEnemy(enemy);
-        if (this.registry.get('health') <= 0) this.gameOver();
+        if (this.registry.get('health') <= 0) {
+            this.gameOver();
+        }
     }
 
     playerHitByProjectile(player, projectile) {
+        if (this.isGameOver) return;
         this.cameras.main.shake(100, 0.02);
         this.events.emit('loseHealth', this.difficulty.damage);
         projectile.destroy();
-        if (this.registry.get('health') <= 0) this.gameOver();
+        if (this.registry.get('health') <= 0) {
+            this.gameOver();
+        }
     }
 
     bulletHitProjectile(bullet, projectile) {
@@ -244,16 +255,30 @@ class Level1Scene extends Phaser.Scene {
     }
 
     gameOver() {
-        this.player.destroy();
-        this.gun.destroy();
-        this.music?.stop(); // Usar 'optional chaining' por si la música no existe
+        if (this.isGameOver) return;
+        this.isGameOver = true;
+
+        this.music?.stop();
         this.shotAutoSound?.stop();
+
+        this.spawnTimer?.remove();
+        this.enemyAttackTimer?.remove();
+
+        if (this.player.active) this.player.destroy();
+        if (this.gun.active) this.gun.destroy();
+
+        this.enemies.getChildren().forEach(enemy => this.destroyEnemy(enemy));
+        this.enemyProjectiles.clear(true, true);
+        this.bullets.clear(true, true);
+
         this.events.emit('gameOver');
     }
 
     reachExit() {
         const currentUnlocked = this.game.registry.get('unlockedLevels');
-        if (this.level >= currentUnlocked) this.game.registry.set('unlockedLevels', this.level + 1);
+        if (this.level >= currentUnlocked) {
+            this.game.registry.set('unlockedLevels', this.level + 1);
+        }
         
         this.music?.stop();
         this.shotAutoSound?.stop();

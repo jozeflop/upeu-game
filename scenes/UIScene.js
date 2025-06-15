@@ -14,14 +14,12 @@ class UIScene extends Phaser.Scene {
         this.scoreText = this.add.text(20, 20, 'Puntaje: 0', { fontSize: '24px', color: '#ffffff' });
         this.healthText = this.add.text(this.scale.width - 20, 20, 'Salud: 100', { fontSize: '24px', color: '#00ff00' }).setOrigin(1, 0);
 
-        // --- BOTONES EN LA PARTE SUPERIOR ---
         this.createTopRightButtons();
 
         if (!this.levelScene) return;
 
-        // --- PAUSA AUTOMÁTICA AL CAMBIAR DE PESTAÑA ---
         this.game.events.on('blur', () => {
-            if (this.levelScene && this.levelScene.scene.isActive()) {
+            if (this.levelScene && this.levelScene.scene.isActive() && !this.levelScene.isGameOver) {
                 this.showPauseMenu();
             }
         });
@@ -33,7 +31,10 @@ class UIScene extends Phaser.Scene {
         });
 
         this.levelScene.events.on('loseHealth', (amount) => {
-            const newHealth = this.registry.get('health') - amount;
+            let newHealth = this.registry.get('health') - amount;
+            if (newHealth < 0) {
+                newHealth = 0;
+            }
             this.registry.set('health', newHealth);
             this.healthText.setText('Salud: ' + newHealth);
             this.healthText.setColor(newHealth > 50 ? '#00ff00' : '#ff0000');
@@ -43,8 +44,10 @@ class UIScene extends Phaser.Scene {
             this.add.text(this.scale.width / 2, this.scale.height / 2, 'GAME OVER', { fontSize: '64px', color: '#ff0000', fontStyle: 'bold' }).setOrigin(0.5);
             this.add.text(this.scale.width / 2, this.scale.height / 2 + 50, 'Click para volver al menú', { fontSize: '24px', color: '#ffffff' }).setOrigin(0.5);
             this.input.once('pointerdown', () => {
-                this.levelScene.scene.stop();
+                // Detenemos la UIScene y la escena del nivel
                 this.scene.stop();
+                this.levelScene.scene.stop();
+                // Volvemos al menú principal
                 this.scene.start('MainMenuScene');
             });
         });
@@ -59,7 +62,9 @@ class UIScene extends Phaser.Scene {
         const sfxButton = this.add.image(this.scale.width - 190, 70, sfxMuted ? 'sfx_off' : 'sfx_on').setScale(0.08).setInteractive({ useHandCursor: true });
 
         pauseButton.on('pointerdown', () => {
-            this.showPauseMenu();
+            if (this.levelScene && !this.levelScene.isGameOver) {
+                this.showPauseMenu();
+            }
         });
 
         musicButton.on('pointerdown', () => {
@@ -79,7 +84,6 @@ class UIScene extends Phaser.Scene {
     }
 
     showPauseMenu() {
-        // Pausar la escena del nivel y su música
         this.levelScene.scene.pause();
         if (this.levelScene.music) this.levelScene.music.pause();
         if (this.levelScene.shotAutoSound) this.levelScene.shotAutoSound.pause();
