@@ -12,10 +12,23 @@ class MainMenuScene extends Phaser.Scene {
         const { width, height } = this.scale;
 
         this.cameras.main.setBackgroundColor('#2c2c2c');
-        
-        // --- CORRECCIÓN: SOLO USAMOS LA TEXTURA, NO LA CREAMOS ---
+        if (!this.textures.exists('bgNoise')) {
+            const bgTexture = this.textures.createCanvas('bgNoise', width, height);
+            if (bgTexture) {
+                const context = bgTexture.getContext();
+                const imageData = context.createImageData(width, height);
+                for (let i = 0; i < imageData.data.length; i += 4) {
+                    const val = Math.random() * 50;
+                    imageData.data[i] = val;
+                    imageData.data[i + 1] = val;
+                    imageData.data[i + 2] = val;
+                    imageData.data[i + 3] = 255;
+                }
+                context.putImageData(imageData, 0, 0);
+                bgTexture.refresh();
+            }
+        }
         this.add.image(width / 2, height / 2, 'bgNoise').setAlpha(0.1);
-        // ---------------------------------------------------------
 
         if (!this.music || !this.music.isPlaying) {
             this.music = this.sound.add('menu_music', { loop: true, volume: 0.5 });
@@ -84,8 +97,8 @@ class MainMenuScene extends Phaser.Scene {
         const subTitle = this.add.text(width / 2, 80, 'Seleccionar Sobreviviente', { fontSize: '48px', fontFamily: '"Merriweather", serif', color: '#e0e0e0' }).setOrigin(0.5);
 
         const characters = [
-            { key: 'char1', name: 'Mark', age: 21, profession: 'Estudiante de Ing. de Sistemas', sin: 'Desvió fondos de la universidad a una cuenta offshore para "proyectos personales".' },
-            { key: 'char2', name: 'Elena', age: 35, profession: 'Bióloga Genetista', sin: 'Liberó una versión temprana del virus en un laboratorio rival para sabotear su investigación.' },
+            { key: 'char1', name: 'Jared', age: 21, profession: 'Estudiante de Ing. de Sistemas', sin: 'Desvió fondos de la universidad a una cuenta offshore para "proyectos personales".' },
+            { key: 'char2', name: 'Macaco', age: 35, profession: 'Bióloga Genetista', sin: 'Liberó una versión temprana del virus en un laboratorio rival para sabotear su investigación.' },
             { key: 'char3', name: 'Sarge', age: 52, profession: 'Jefe de Seguridad (Retirado)', sin: 'Ignoró las brechas de seguridad del campus a cambio de sobornos.' },
             { key: 'char4', name: 'Unit 734', age: 'N/A', profession: 'Androide de Saneamiento', sin: 'Calculó que la "limpieza" más eficiente del campus implicaba la eliminación del 15% de su personal.' }
         ];
@@ -145,8 +158,8 @@ class MainMenuScene extends Phaser.Scene {
         panel.add([background, title, infoText, closeButton]);
     }
 
-    // --- SUB-MENÚ DE DIFICULTAD CON LÓGICA MEJORADA ---
-    createDiffSelectMenu(width, height) {
+     // --- SUB-MENÚ DE DIFICULTAD CON DISEÑO FINAL ---
+     createDiffSelectMenu(width, height) {
         const subTitle = this.add.text(width / 2, 150, 'Seleccionar Dificultad', { fontSize: '48px', fontFamily: '"Merriweather", serif', color: '#e0e0e0' }).setOrigin(0.5);
 
         const difficulties = [
@@ -156,54 +169,71 @@ class MainMenuScene extends Phaser.Scene {
         ];
         
         let selectedOption = null;
+        let activeDescription = null; // Para saber qué descripción está visible
 
-        const descPanel = this.add.rectangle(width * 0.7, height / 2, 400, 300, 0x1a1a1a, 0.8).setStrokeStyle(1, 0x555555);
-        const descText = this.add.text(descPanel.x, descPanel.y, 'Pasa el ratón sobre una opción para ver sus detalles.', { fontSize: '18px', fontFamily: '"Roboto", sans-serif', color: '#cccccc', wordWrap: { width: 360 }, lineSpacing: 8, align: 'center' }).setOrigin(0.5);
-        
         const confirmButton = this.createButton('Confirmar', width / 2, height - 100, () => {
             if (selectedOption) {
                 this.game.registry.set('difficulty', selectedOption.getData('settings'));
                 this.hideSubMenu();
             }
-        }).setAlpha(0.5).disableInteractive(); // Empieza deshabilitado
+        }).setAlpha(0.5).disableInteractive();
 
-        const options = [];
+        const backButton = this.createButton('Volver', width / 2, height - 170, () => this.hideSubMenu());
+
         difficulties.forEach((diff, index) => {
-            const button = this.createButton(diff.name, width * 0.3, height/2 - 80 + (index * 100), () => {
-                // Al hacer clic, se selecciona la opción
-                selectedOption = button;
-                // Actualizar el estado visual de todos los botones
-                options.forEach(opt => {
-                    const isSelected = opt === selectedOption;
-                    opt.getAt(0).setColor(isSelected ? '#ffd700' : '#cccccc');
-                    opt.getAt(1).setStrokeStyle(2, isSelected ? 0xffd700 : 0xcccccc).setVisible(isSelected);
-                });
+            const yPos = height / 2 - 100 + (index * 100);
+            
+            // Contenedor para cada opción de dificultad
+            const optionContainer = this.add.container(width / 2, yPos);
+            
+            const titleText = this.add.text(0, 0, diff.name, { fontSize: '32px', fontFamily: '"Roboto", sans-serif', color: '#cccccc' }).setOrigin(0.5);
+            
+            // Marcador de selección (inicialmente invisible)
+            const selectorMarker = this.add.text(-200, 0, '>', { fontSize: '32px', fontFamily: '"Roboto", sans-serif', color: '#ffd700' }).setOrigin(0.5).setVisible(false);
+
+            // Panel de descripción (inicialmente invisible)
+            const descText = this.add.text(0, 50, diff.description, { fontSize: '16px', fontFamily: '"Roboto", sans-serif', color: '#888888', align: 'center', wordWrap: { width: 400 } }).setOrigin(0.5).setAlpha(0);
+
+            optionContainer.add([titleText, selectorMarker, descText]);
+            optionContainer.setSize(450, 60).setInteractive({ useHandCursor: true });
+            optionContainer.setData({ settings: diff.settings, title: titleText, desc: descText, marker: selectorMarker });
+
+            optionContainer.on('pointerover', () => {
+                titleText.setColor('#ffffff');
+                if (activeDescription && activeDescription !== descText) {
+                    // Ocultar la descripción anterior
+                    this.tweens.add({ targets: activeDescription, alpha: 0, duration: 200, ease: 'Power1' });
+                }
+                // Mostrar la nueva descripción
+                this.tweens.add({ targets: descText, alpha: 1, duration: 300, ease: 'Power1' });
+                activeDescription = descText;
+            });
+
+            optionContainer.on('pointerout', () => {
+                if (optionContainer !== selectedOption) {
+                    titleText.setColor('#cccccc');
+                }
+            });
+
+            optionContainer.on('pointerdown', () => {
+                // Desmarcar la opción anterior si existe
+                if (selectedOption) {
+                    selectedOption.getData('title').setColor('#cccccc');
+                    selectedOption.getData('marker').setVisible(false);
+                }
+                // Marcar la nueva opción
+                selectedOption = optionContainer;
+                selectedOption.getData('title').setColor('#ffd700');
+                selectedOption.getData('marker').setVisible(true);
+                
                 // Habilitar el botón de confirmar
                 confirmButton.setAlpha(1).setInteractive();
             });
 
-            button.on('pointerover', () => {
-                descText.setText(diff.description);
-                button.getAt(0).setColor('#ffffff');
-                button.getAt(1).setVisible(true);
-            });
-            button.on('pointerout', () => {
-                const isSelected = button === selectedOption;
-                button.getAt(0).setColor(isSelected ? '#ffd700' : '#cccccc');
-                button.getAt(1).setVisible(isSelected);
-                if (!selectedOption) {
-                    descText.setText('Pasa el ratón sobre una opción para ver sus detalles.');
-                } else {
-                    descText.setText(difficulties.find(d => d.name === selectedOption.getAt(0).text).description);
-                }
-            });
-            
-            options.push(button);
-            this.subMenuContainer.add(button);
+            this.subMenuContainer.add(optionContainer);
         });
 
-        const backButton = this.createButton('Volver', width / 2, height - 170, () => this.hideSubMenu());
-        this.subMenuContainer.add([subTitle, descPanel, descText, confirmButton, backButton]);
+        this.subMenuContainer.add([subTitle, confirmButton, backButton]);
     }
 
     hideSubMenu() {
