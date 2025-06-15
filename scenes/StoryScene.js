@@ -5,10 +5,15 @@ class StoryScene extends Phaser.Scene {
     }
 
     create() {
+        // Si el tutorial ya se completó, saltamos directamente al menú principal
+        if (localStorage.getItem('tutorialCompleted') === 'true') {
+            this.scene.start('MainMenuScene');
+            return;
+        }
+
         const { width, height } = this.scale;
         this.cameras.main.setBackgroundColor('#000000');
 
-        // --- BOTÓN DE OMITIR ---
         const skipButton = this.add.text(width - 20, 20, 'Omitir >>', {
             fontSize: '20px',
             fontFamily: '"Courier New", monospace',
@@ -20,14 +25,12 @@ class StoryScene extends Phaser.Scene {
         skipButton.on('pointerover', () => skipButton.setColor('#ffffff'));
         skipButton.on('pointerout', () => skipButton.setColor('#aaaaaa'));
         skipButton.on('pointerdown', () => {
-            // Detener el sonido y la animación de texto antes de cambiar de escena
             if (this.typewriterSound && this.typewriterSound.isPlaying) {
                 this.typewriterSound.stop();
             }
-            this.time.removeAllEvents(); // Detiene los delayedCall
+            this.time.removeAllEvents();
             this.scene.start('TutorialScene');
         });
-        // -----------------------
 
         const storyText = [
             "Año 202X.",
@@ -56,7 +59,6 @@ class StoryScene extends Phaser.Scene {
             if (line === storyText.length) {
                 if (this.typewriterSound.isPlaying) this.typewriterSound.stop();
                 
-                // Ocultar el botón de omitir y mostrar el de continuar
                 skipButton.setVisible(false);
 
                 const continueButton = this.add.text(width / 2, height - 100, 'INICIAR ENTRENAMIENTO >>', {

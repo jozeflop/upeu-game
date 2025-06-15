@@ -14,9 +14,17 @@ class UIScene extends Phaser.Scene {
         this.scoreText = this.add.text(20, 20, 'Puntaje: 0', { fontSize: '24px', color: '#ffffff' });
         this.healthText = this.add.text(this.scale.width - 20, 20, 'Salud: 100', { fontSize: '24px', color: '#00ff00' }).setOrigin(1, 0);
 
-        this.createSoundButtons();
+        // --- BOTONES EN LA PARTE SUPERIOR ---
+        this.createTopRightButtons();
 
         if (!this.levelScene) return;
+
+        // --- PAUSA AUTOMÁTICA AL CAMBIAR DE PESTAÑA ---
+        this.game.events.on('blur', () => {
+            if (this.levelScene && this.levelScene.scene.isActive()) {
+                this.showPauseMenu();
+            }
+        });
 
         this.levelScene.events.on('addScore', (points) => {
             const newScore = this.registry.get('score') + points;
@@ -37,27 +45,29 @@ class UIScene extends Phaser.Scene {
             this.input.once('pointerdown', () => {
                 this.levelScene.scene.stop();
                 this.scene.stop();
-                this.scene.start('LevelSelectScene');
+                this.scene.start('MainMenuScene');
             });
         });
     }
 
-    createSoundButtons() {
+    createTopRightButtons() {
         const musicMuted = this.game.registry.get('musicMuted');
         const sfxMuted = this.game.registry.get('sfxMuted');
 
-        const musicButton = this.add.image(this.scale.width - 120, this.scale.height - 40, musicMuted ? 'music_off' : 'music_on').setScale(0.08).setInteractive({ useHandCursor: true });
-        const sfxButton = this.add.image(this.scale.width - 50, this.scale.height - 40, sfxMuted ? 'sfx_off' : 'sfx_on').setScale(0.08).setInteractive({ useHandCursor: true });
+        const pauseButton = this.add.image(this.scale.width - 50, 70, 'pause_button').setScale(0.08).setInteractive({ useHandCursor: true });
+        const musicButton = this.add.image(this.scale.width - 120, 70, musicMuted ? 'music_off' : 'music_on').setScale(0.08).setInteractive({ useHandCursor: true });
+        const sfxButton = this.add.image(this.scale.width - 190, 70, sfxMuted ? 'sfx_off' : 'sfx_on').setScale(0.08).setInteractive({ useHandCursor: true });
+
+        pauseButton.on('pointerdown', () => {
+            this.showPauseMenu();
+        });
 
         musicButton.on('pointerdown', () => {
             const isMuted = !this.game.registry.get('musicMuted');
             this.game.registry.set('musicMuted', isMuted);
             musicButton.setTexture(isMuted ? 'music_off' : 'music_on');
-            // Busca la música en todas las escenas activas y la silencia/activa
             this.game.scene.getScenes(true).forEach(scene => {
-                if (scene.music) {
-                    scene.music.setMute(isMuted);
-                }
+                if (scene.music) scene.music.setMute(isMuted);
             });
         });
 
@@ -66,5 +76,51 @@ class UIScene extends Phaser.Scene {
             this.game.registry.set('sfxMuted', isMuted);
             sfxButton.setTexture(isMuted ? 'sfx_off' : 'sfx_on');
         });
+    }
+
+    showPauseMenu() {
+        // Pausar la escena del nivel y su música
+        this.levelScene.scene.pause();
+        if (this.levelScene.music) this.levelScene.music.pause();
+        if (this.levelScene.shotAutoSound) this.levelScene.shotAutoSound.pause();
+
+        const { width, height } = this.scale;
+        const panel = this.add.container(width / 2, height / 2).setDepth(100);
+        const background = this.add.rectangle(0, 0, 400, 350, 0x1a1a1a, 0.9).setStrokeStyle(1, 0x888888);
+        const title = this.add.text(0, -120, 'PAUSA', { fontSize: '48px', fontFamily: '"Merriweather", serif' }).setOrigin(0.5);
+
+        const resumeButton = this.createMenuButton('Reanudar', 0, -20, () => {
+            panel.destroy();
+            this.levelScene.scene.resume();
+            if (this.levelScene.music) this.levelScene.music.resume();
+            if (this.levelScene.shotAutoSound) this.levelScene.shotAutoSound.resume();
+        });
+
+        const restartButton = this.createMenuButton('Reiniciar Nivel', 0, 60, () => {
+            this.levelScene.music?.stop();
+            this.levelScene.shotAutoSound?.stop();
+            this.scene.stop();
+            this.levelScene.scene.restart();
+        });
+
+        const menuButton = this.createMenuButton('Volver al Menú', 0, 140, () => {
+            this.levelScene.music?.stop();
+            this.levelScene.shotAutoSound?.stop();
+            this.scene.stop();
+            this.levelScene.scene.stop();
+            this.scene.start('MainMenuScene');
+        });
+
+        panel.add([background, title, resumeButton, restartButton, menuButton]);
+    }
+
+    createMenuButton(text, x, y, callback) {
+        const textStyle = { fontSize: '24px', fontFamily: '"Roboto", sans-serif', color: '#cccccc' };
+        const button = this.add.text(x, y, text, textStyle).setOrigin(0.5);
+        button.setInteractive({ useHandCursor: true })
+            .on('pointerover', () => button.setColor('#ffffff'))
+            .on('pointerout', () => button.setColor('#cccccc'))
+            .on('pointerdown', callback);
+        return button;
     }
 }

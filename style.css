@@ -1,9 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Merriweather:wght@400;700&display=swap');
+
 body {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    /* Color de fondo principal de la universidad */
-    background-color: #023052;
+    background-color: #1a1a1a; /* Un gris muy oscuro */
 }
 
 #game-container {

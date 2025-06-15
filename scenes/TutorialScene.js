@@ -30,7 +30,7 @@ class TutorialScene extends Phaser.Scene {
         this.enemiesDefeated = 0;
         this.objectiveText = this.add.text(width / 2, height - 40, `Objetivo: Derrota a los zombies de práctica (${this.enemiesToDefeat})`, { fontSize: '20px', color: '#ff5722' }).setOrigin(0.5);
 
-        this.player = this.physics.add.sprite(150, height / 2, 'char1').setScale(0.25).setDepth(10);
+        this.player = this.physics.add.sprite(150, height / 2, 'char1').setScale(0.3).setDepth(10);
         this.gun = this.add.sprite(this.player.x, this.player.y, 'gun').setOrigin(0.1, 0.5).setDepth(11);
         this.player.setCollideWorldBounds(true);
         this.physics.add.collider(this.player, this.walls);
@@ -78,19 +78,14 @@ class TutorialScene extends Phaser.Scene {
         if (this.cursors.up.isDown || this.wasd.W.isDown) this.player.setVelocityY(-speed);
         else if (this.cursors.down.isDown || this.wasd.S.isDown) this.player.setVelocityY(speed);
 
-        // --- LÓGICA DE ESCALA ADAPTATIVA ---
         const basePlayerScale = 0.25;
-        const gunScaleRatio = 1.1; // El arma será un 10% más grande que el personaje
-
+        const gunScaleRatio = 1.2;
         const perspectiveScale = 1 + (this.player.y / this.scale.height - 0.5) * 0.2;
         const currentPlayerScale = basePlayerScale * perspectiveScale;
-        
         this.player.setScale(currentPlayerScale);
-        this.gun.setScale(currentPlayerScale * gunScaleRatio); // Escala del arma relativa al jugador
-        
+        this.gun.setScale(currentPlayerScale * gunScaleRatio);
         this.player.setDepth(this.player.y);
         this.gun.setDepth(this.player.y + 1);
-        // ------------------------------------
 
         const angle = Phaser.Math.Angle.Between(this.player.x, this.player.y, this.input.x, this.input.y);
         this.gun.setPosition(this.player.x, this.player.y).setRotation(angle);
@@ -142,7 +137,6 @@ class TutorialScene extends Phaser.Scene {
                 const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
                 const projectile = this.enemyProjectiles.create(enemy.x, enemy.y, 'toxic_ball').setScale(0.4);
                 this.physics.velocityFromRotation(angle, 250, projectile.body.velocity);
-
                 if (!this.hasShownToxicWarning) {
                     this.hasShownToxicWarning = true;
                     this.time.delayedCall(2000, this.showToxicBallPanel, [], this);
@@ -187,15 +181,15 @@ class TutorialScene extends Phaser.Scene {
     }
 
     unlockExit() {
-        // --- DETENER ATAQUES DE ZOMBIES ---
-        if (this.enemyAttackTimer) {
-            this.enemyAttackTimer.remove();
-        }
+        if (this.enemyAttackTimer) this.enemyAttackTimer.remove();
         this.exitZone.body.enable = true;
         this.exitZone.setFillStyle(0x00ff00, 0.2).setStrokeStyle(2, 0x00ff00);
-        this.exitText.setText('ELEGIR\nPERSONAJE').setColor('#00ff00');
+        this.exitText.setText('IR AL MENÚ\nPRINCIPAL').setColor('#00ff00');
         if (!this.game.registry.get('sfxMuted')) this.sound.play('success');
-        this.physics.add.overlap(this.player, this.exitZone, () => this.scene.start('CharacterSelectScene'), null, this);
+        this.physics.add.overlap(this.player, this.exitZone, () => {
+            localStorage.setItem('tutorialCompleted', 'true');
+            this.scene.start('MainMenuScene');
+        }, null, this);
     }
 
     fireBullet(angle) {

@@ -46,8 +46,8 @@ class Level1Scene extends Phaser.Scene {
         this.exitZone.body.enable = false;
         this.exitText = this.add.text(this.exitZone.x, this.exitZone.y, 'BLOQUEADO', {color: '#ff0000'}).setOrigin(0.5);
 
-        const selectedChar = this.game.registry.get('selectedCharacter') || { key: 'char1' };
-        this.player = this.physics.add.sprite(100, height / 2, selectedChar.key).setScale(0.25).setDepth(10);
+        const selectedCharKey = this.game.registry.get('selectedCharacterKey');
+        this.player = this.physics.add.sprite(100, height / 2, selectedCharKey).setScale(0.25).setDepth(10);
         this.gun = this.add.sprite(this.player.x, this.player.y, 'gun').setOrigin(0.1, 0.5).setDepth(11);
         this.player.setCollideWorldBounds(true);
         this.physics.add.collider(this.player, this.walls);
@@ -92,19 +92,14 @@ class Level1Scene extends Phaser.Scene {
         if (this.cursors.up.isDown || this.wasd.W.isDown) this.player.setVelocityY(-speed);
         else if (this.cursors.down.isDown || this.wasd.S.isDown) this.player.setVelocityY(speed);
 
-        // --- LÓGICA DE ESCALA ADAPTATIVA ---
         const basePlayerScale = 0.25;
-        const gunScaleRatio = 1.1; // El arma será un 10% más grande que el personaje
-
+        const gunScaleRatio = 1.2;
         const perspectiveScale = 1 + (this.player.y / this.scale.height - 0.5) * 0.2;
         const currentPlayerScale = basePlayerScale * perspectiveScale;
-        
         this.player.setScale(currentPlayerScale);
-        this.gun.setScale(currentPlayerScale * gunScaleRatio); // Escala del arma relativa al jugador
-        
+        this.gun.setScale(currentPlayerScale * gunScaleRatio);
         this.player.setDepth(this.player.y);
         this.gun.setDepth(this.player.y + 1);
-        // ------------------------------------
 
         const angle = Phaser.Math.Angle.Between(this.player.x, this.player.y, this.input.x, this.input.y);
         this.gun.setPosition(this.player.x, this.player.y).setRotation(angle);
@@ -239,10 +234,8 @@ class Level1Scene extends Phaser.Scene {
     }
 
     unlockExit() {
-        // --- DETENER SPAWN Y ATAQUES ---
         if (this.spawnTimer) this.spawnTimer.remove();
         if (this.enemyAttackTimer) this.enemyAttackTimer.remove();
-
         this.exitZone.body.enable = true;
         this.exitZone.setFillStyle(0x00ff00, 0.2).setStrokeStyle(2, 0x00ff00);
         this.exitText.setText('SALIDA').setColor('#00ff00');
@@ -253,8 +246,8 @@ class Level1Scene extends Phaser.Scene {
     gameOver() {
         this.player.destroy();
         this.gun.destroy();
-        this.music.stop();
-        this.shotAutoSound.stop();
+        this.music?.stop(); // Usar 'optional chaining' por si la música no existe
+        this.shotAutoSound?.stop();
         this.events.emit('gameOver');
     }
 
@@ -262,8 +255,8 @@ class Level1Scene extends Phaser.Scene {
         const currentUnlocked = this.game.registry.get('unlockedLevels');
         if (this.level >= currentUnlocked) this.game.registry.set('unlockedLevels', this.level + 1);
         
-        this.music.stop();
-        this.shotAutoSound.stop();
+        this.music?.stop();
+        this.shotAutoSound?.stop();
         this.scene.stop();
         this.scene.get('UIScene').scene.stop();
         this.scene.start('LevelSelectScene');
