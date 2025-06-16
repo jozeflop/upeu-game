@@ -23,9 +23,9 @@ class Level2Scene extends Phaser.Scene {
         this.enemiesToDefeat = objectiveCount;
         this.enemiesDefeated = 0;
 
-        // --- CORREGIDO: Se crean DOS objetos de texto ---
-        this.objectiveText = this.add.text(width / 2, 40, `Objetivo: Elimina a ${this.enemiesToDefeat} zombies`, { fontSize: '24px', color: '#ff5722', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
-        this.remainingText = this.add.text(width / 2, 70, `Zombies restantes: ${this.enemiesToDefeat}`, { fontSize: '20px', color: '#ffffff', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
+       // --- CORREGIDO: Posición Y ajustada para bajar los textos ---
+       this.objectiveText = this.add.text(width / 2, 60, `Objetivo: Elimina a ${this.enemiesToDefeat} zombies`, { fontSize: '24px', color: '#ff5722', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
+       this.remainingText = this.add.text(width / 2, 90, `Zombies restantes: ${this.enemiesToDefeat}`, { fontSize: '20px', color: '#ffffff', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
 
         this.cameras.main.setBackgroundColor('#1a222f');
         this.add.grid(width / 2, height / 2, width, height, 64, 64, 0x00bfff, 0.05);
@@ -48,7 +48,9 @@ class Level2Scene extends Phaser.Scene {
         this.exitZone = this.add.rectangle(width - 32, height / 2, 64, 128, 0xff0000, 0.2).setStrokeStyle(2, 0xff0000);
         this.physics.world.enable(this.exitZone);
         this.exitZone.body.enable = false;
-        this.exitText = this.add.text(this.exitZone.x, this.exitZone.y, 'BLOQUEADO', {color: '#ff0000'}).setOrigin(0.5);
+
+        // --- CORREGIDO: Posición Y del texto de la salida ajustada ---
+        this.exitText = this.add.text(this.exitZone.x, this.exitZone.y + 50, 'BLOQUEADO', {color: '#ff0000'}).setOrigin(0.5);
 
         const selectedCharKey = this.game.registry.get('selectedCharacterKey') || 'char1';
         this.player = this.physics.add.sprite(100, height / 2, selectedCharKey).setScale(0.3).setDepth(10);
