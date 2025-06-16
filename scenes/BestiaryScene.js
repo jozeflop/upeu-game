@@ -106,7 +106,8 @@ class BestiaryScene extends Phaser.Scene {
                 const lockContainer = this.add.container(0, 0);
                 mainContainer.add(lockContainer);
                 const zombieImage = this.add.image(0, -40, zombie.imageKey).setScale(0.8).setTint(0x1a1a1a);
-                const lockImage = this.add.image(0, -40, 'lock').setScale(0.35);
+                 // --- CAMBIO AQUÍ: Usamos el nuevo candado 'lock-game' ---
+                const lockImage = this.add.image(0, -40, 'lock-game').setScale(0.35);
                 const nameText = this.add.text(0, 80, '???', { fontSize: '48px', fontFamily: '"Merriweather", serif' }).setOrigin(0.5);
                 const descText = this.add.text(0, 130, 'Datos clasificados.\nRequiere mayor nivel de autorización.', { fontSize: '16px', fontFamily: 'Roboto', align: 'center', lineSpacing: 5 }).setOrigin(0.5);
                 lockContainer.add([zombieImage, lockImage, nameText, descText]);

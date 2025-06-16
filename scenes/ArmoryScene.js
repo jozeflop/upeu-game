@@ -75,10 +75,11 @@ class ArmoryScene extends Phaser.Scene {
                 card.add(hitArea);
 
             } else {
-                const lockImage = this.add.image(0, -30, 'lock').setScale(0.4);
-                const nameText = this.add.text(0, 80, 'BLOQUEADO', { fontSize: '20px', fontFamily: '"Merriweather", serif' }).setOrigin(0.5);
-                card.add([lockImage, nameText]);
-                card.getAll().forEach(item => item.setAlpha(0.5));
+                 // --- CAMBIO AQUÍ: Usamos el nuevo candado 'lock-game' ---
+                 const lockImage = this.add.image(0, -30, 'lock-game').setScale(0.4);
+                 const nameText = this.add.text(0, 80, 'BLOQUEADO', { fontSize: '20px', fontFamily: '"Merriweather", serif' }).setOrigin(0.5);
+                 card.add([lockImage, nameText]);
+                 card.getAll().forEach(item => item.setAlpha(0.5));
             }
         });
     }
