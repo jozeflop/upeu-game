@@ -29,13 +29,13 @@ class LevelSelectScene extends Phaser.Scene {
 
         // --- Coordenadas ajustadas al mapa rotado
         const levelPositions = [
-            { x: displayWidth * 0.56, y: displayHeight * 0.45 }, // 1
-            { x: displayWidth * 0.60, y: displayHeight * 0.35 }, // 2
-            { x: displayWidth * 0.70, y: displayHeight * 0.30 }, // 3
-            { x: displayWidth * 0.75, y: displayHeight * 0.55 }, // 4
-            { x: displayWidth * 0.80, y: displayHeight * 0.33 }, // 5
-            { x: displayWidth * 0.30, y: displayHeight * 0.50 }, // 6
-            { x: displayWidth * 0.65, y: displayHeight * 0.40 }, // 7
+            { x: displayWidth * 0.57, y: displayHeight * 0.70 }, // 1
+            { x: displayWidth * 0.67, y: displayHeight * 0.55 }, // 2
+            { x: displayWidth * 0.82, y: displayHeight * 0.47 }, // 3
+            { x: displayWidth * 0.45, y: displayHeight * 0.51 }, // 4
+            { x: displayWidth * 0.35, y: displayHeight * 0.30 }, // 5
+            { x: displayWidth * 0.19, y: displayHeight * 0.32 }, // 6
+            { x: displayWidth * 0.13, y: displayHeight * 0.43 }, // 7
         ];
 
         // --- Tween para mover cámara hacia nivel desbloqueado ---
