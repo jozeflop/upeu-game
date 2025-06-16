@@ -26,9 +26,10 @@ class PreloadScene extends Phaser.Scene {
         });
 
         // Cargando imágenes
-        this.load.image('upeu_map', 'assets/images/upeu_map.jpg');
         this.load.image('gun', 'assets/images/gun.png');
         this.load.image('mini-uzi', 'assets/images/mini-uzi.png');
+        // ... (resto de tus imágenes)
+        this.load.image('upeu_map', 'assets/images/upeu_map.jpg');
         this.load.image('zombie', 'assets/images/zombie.png');
         this.load.image('lock', 'assets/images/lock.png');
         this.load.image('music_on', 'assets/images/music_on.png');
@@ -41,18 +42,11 @@ class PreloadScene extends Phaser.Scene {
         this.load.image('char3', 'assets/images/char3.png');
         this.load.image('char4', 'assets/images/char4.png');
         this.load.image('pause_button', 'assets/images/pause_button.png');
-        
         this.load.image('zombie-nivel2', 'assets/images/zombie-nivel2.png');
         this.load.image('rayo', 'assets/images/rayo.png');
-
-        // --- AÑADIDOS PARA NIVEL 3 ---
         this.load.image('zombie-nivel3', 'assets/images/zombie-nivel3.png');
         this.load.image('mouse-nivel3', 'assets/images/mouse-nivel3.png');
-        // -----------------------------
-
-        this.load.spritesheet('zombie-menu', 'assets/images/zombie-menu.png', {
-            frameWidth: 32, frameHeight: 32 
-        });
+        this.load.spritesheet('zombie-menu', 'assets/images/zombie-menu.png', { frameWidth: 32, frameHeight: 32 });
 
         // Cargando audio
         this.load.audio('gun_shot_single', 'assets/audio/gun_shot_single.mp3');
@@ -64,12 +58,23 @@ class PreloadScene extends Phaser.Scene {
     }
     
     createGlobalTextures() {
+        // Bala del AK-47 (existente)
         if (!this.textures.exists('bullet_procedural')) {
             const bulletGraphics = this.make.graphics({ x: 0, y: 0 }, false);
             bulletGraphics.fillStyle(0xffff00);
             bulletGraphics.fillEllipse(10, 2, 20, 4);
             bulletGraphics.generateTexture('bullet_procedural', 20, 4);
             bulletGraphics.destroy();
+        }
+
+        // --- NUEVO: Bala de la Mini Uzi ---
+        if (!this.textures.exists('uzi_bullet_procedural')) {
+            const uziBulletGraphics = this.make.graphics({ x: 0, y: 0 }, false);
+            // Más pequeña y de color blanco/azulado para diferenciarla
+            uziBulletGraphics.fillStyle(0xffffff);
+            uziBulletGraphics.fillEllipse(4, 1, 8, 2); // Mucho más pequeña
+            uziBulletGraphics.generateTexture('uzi_bullet_procedural', 8, 2);
+            uziBulletGraphics.destroy();
         }
 
         if (!this.textures.exists('bgNoise')) {
@@ -80,10 +85,7 @@ class PreloadScene extends Phaser.Scene {
                 const imageData = context.createImageData(width, height);
                 for (let i = 0; i < imageData.data.length; i += 4) {
                     const val = Math.random() * 50;
-                    imageData.data[i] = val;
-                    imageData.data[i + 1] = val;
-                    imageData.data[i + 2] = val;
-                    imageData.data[i + 3] = 255;
+                    imageData.data[i] = val; imageData.data[i + 1] = val; imageData.data[i + 2] = val; imageData.data[i + 3] = 255;
                 }
                 context.putImageData(imageData, 0, 0);
                 bgTexture.refresh();

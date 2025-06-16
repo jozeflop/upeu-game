@@ -163,12 +163,40 @@ class Level1Scene extends Phaser.Scene {
         });
     }
 
-    fireBullet(angle) {
-        const bullet = this.bullets.get(this.gun.x, this.gun.y, 'bullet_procedural');
-        if (bullet) {
-            bullet.setActive(true).setVisible(true).setRotation(angle).setScale(1);
-            this.physics.velocityFromRotation(angle, 1200, bullet.body.velocity);
-            const trail = this.add.particles(0, 0, 'bullet_procedural', { speed: 10, scale: { start: 0.8, end: 0 }, blendMode: 'ADD', lifespan: 200 });
+      // --- MÉTODO fireBullet() MODIFICADO ---
+      fireBullet(angle) {
+        const selectedWeaponKey = this.game.registry.get('selectedWeaponKey') || 'gun';
+        let bullet, trail;
+
+        if (selectedWeaponKey === 'mini-uzi') {
+            // Lógica de disparo para la Uzi
+            bullet = this.bullets.get(this.gun.x, this.gun.y, 'uzi_bullet_procedural');
+            if (bullet) {
+                bullet.setActive(true).setVisible(true).setRotation(angle).setScale(1);
+                this.physics.velocityFromRotation(angle, 1400, bullet.body.velocity); // Más rápida
+                trail = this.add.particles(0, 0, 'uzi_bullet_procedural', {
+                    speed: 20,
+                    scale: { start: 1, end: 0 },
+                    blendMode: 'ADD',
+                    lifespan: 150 // Estela más corta
+                });
+            }
+        } else {
+            // Lógica de disparo para el AK-47 (y cualquier otra arma por defecto)
+            bullet = this.bullets.get(this.gun.x, this.gun.y, 'bullet_procedural');
+            if (bullet) {
+                bullet.setActive(true).setVisible(true).setRotation(angle).setScale(1);
+                this.physics.velocityFromRotation(angle, 1200, bullet.body.velocity);
+                trail = this.add.particles(0, 0, 'bullet_procedural', {
+                    speed: 10,
+                    scale: { start: 0.8, end: 0 },
+                    blendMode: 'ADD',
+                    lifespan: 200
+                });
+            }
+        }
+
+        if (bullet && trail) {
             trail.startFollow(bullet);
             bullet.setData('trail', trail);
         }
