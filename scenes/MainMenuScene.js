@@ -48,13 +48,14 @@ class MainMenuScene extends Phaser.Scene {
     createMainMenu(width, height) {
         this.mainMenuContainer = this.add.container(width / 2, height / 2 + 50);
 
-        // --- Diseño de botones ajustado para incluir el Bestiario ---
-        const playButton = this.createButton('Jugar', 0, -40, () => this.transitionToScene('LevelSelectScene'));
-        const charButton = this.createButton('Personaje', 0, 30, () => this.showSubMenu(this.createCharSelectMenu));
-        const diffButton = this.createButton('Dificultad', 0, 100, () => this.showSubMenu(this.createDiffSelectMenu));
-        const bestiaryButton = this.createButton('Bestiario', 0, 170, () => this.transitionToScene('BestiaryScene')); // <-- NUEVO BOTÓN
+        // Reorganizamos los botones para hacer espacio
+        const playButton = this.createButton('Jugar', 0, -60, () => this.transitionToScene('LevelSelectScene'));
+        const charButton = this.createButton('Personaje', 0, 0, () => this.showSubMenu(this.createCharSelectMenu));
+        const armoryButton = this.createButton('Arsenal', 0, 60, () => this.transitionToScene('ArmoryScene')); // <-- NUEVO BOTÓN
+        const diffButton = this.createButton('Dificultad', 0, 120, () => this.showSubMenu(this.createDiffSelectMenu));
+        const bestiaryButton = this.createButton('Bestiario', 0, 180, () => this.transitionToScene('BestiaryScene'));
         
-        this.mainMenuContainer.add([playButton, charButton, diffButton, bestiaryButton]); // <-- AÑADIDO AL CONTENEDOR
+        this.mainMenuContainer.add([playButton, charButton, armoryButton, diffButton, bestiaryButton]);
         this.createSoundButtons(width, height);
     }
 

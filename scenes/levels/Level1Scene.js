@@ -57,7 +57,13 @@ class Level1Scene extends Phaser.Scene {
 
         const selectedCharKey = this.game.registry.get('selectedCharacterKey') || 'char1';
         this.player = this.physics.add.sprite(100, height / 2, selectedCharKey).setScale(0.3).setDepth(10);
-        this.gun = this.add.sprite(this.player.x, this.player.y, 'gun').setOrigin(0.1, 0.5).setDepth(11);
+
+
+        // Carga el arma que el jugador ha seleccionado en el Arsenal
+        const selectedWeaponKey = this.game.registry.get('selectedWeaponKey') || 'gun';
+        this.gun = this.add.sprite(this.player.x, this.player.y, selectedWeaponKey).setOrigin(0.1, 0.5).setDepth(11);
+
+
         this.player.setCollideWorldBounds(true);
         this.physics.add.collider(this.player, this.walls);
 

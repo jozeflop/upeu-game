@@ -18,11 +18,16 @@ const config = {
     },
   },
   // --- MODIFICADO ---
-  scene: [PreloadScene, StoryScene, TutorialScene, MainMenuScene, LevelSelectScene, BestiaryScene, Level1Scene, Level2Scene, Level3Scene, UIScene]
+  scene: [PreloadScene, StoryScene, TutorialScene, MainMenuScene, LevelSelectScene, BestiaryScene, ArmoryScene, Level1Scene, Level2Scene, Level3Scene, UIScene] // <-- AÑADIDO ArmoryScene
 };
 
 const game = new Phaser.Game(config);
 
+
+// --- AÑADIDOS NUEVOS VALORES DEL REGISTRO ---
+game.registry.set('unlockedWeapons', ['gun']); // Armas desbloqueadas por defecto
+game.registry.set('selectedWeaponKey', 'gun'); // Arma equipada por defecto
+// -
 game.registry.set('unlockedLevels', 1);
 game.registry.set('musicMuted', false);
 game.registry.set('sfxMuted', false);
