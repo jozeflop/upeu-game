@@ -54,13 +54,16 @@ class Level3Scene extends Phaser.Scene {
 
         const selectedCharKey = this.game.registry.get('selectedCharacterKey') || 'char1';
         this.player = this.physics.add.sprite(100, height / 2, selectedCharKey).setScale(0.3).setDepth(10);
-
         
-        // Carga el arma que el jugador ha seleccionado en el Arsenal
         const selectedWeaponKey = this.game.registry.get('selectedWeaponKey') || 'gun';
-        this.gun = this.add.sprite(this.player.x, this.player.y, selectedWeaponKey).setOrigin(0.1, 0.5).setDepth(11);
+        this.gun = this.add.sprite(this.player.x, this.player.y, selectedWeaponKey)
+            .setOrigin(0.1, 0.5)
+            .setDepth(11);
 
-
+        // --- SOLUCIÓN RAÍZ: Escalar el arma a un tamaño fijo y consistente ---
+        const desiredWidth = 80;
+        this.gun.setScale(desiredWidth / this.gun.width);
+        
         this.player.setCollideWorldBounds(true);
         this.physics.add.collider(this.player, this.walls);
 
@@ -71,10 +74,6 @@ class Level3Scene extends Phaser.Scene {
         this.physics.add.collider(this.enemies, this.walls);
         this.physics.add.collider(this.enemies, this.enemies);
         this.physics.add.collider(this.bullets, this.walls, (bullet) => this.destroyBullet(bullet));
-        
-        // --- CORREGIDO: Se elimina la colisión de proyectiles con las paredes ---
-        // this.physics.add.collider(this.enemyProjectiles, this.walls, ...); // LÍNEA ELIMINADA
-
         this.physics.add.overlap(this.bullets, this.enemies, this.bulletHitEnemy, null, this);
         this.physics.add.overlap(this.player, this.enemies, this.playerHitEnemy, null, this);
         this.physics.add.overlap(this.player, this.enemyProjectiles, this.playerHitByProjectile, null, this);
@@ -93,36 +92,6 @@ class Level3Scene extends Phaser.Scene {
         this.input.on('pointerdown', () => { if (this.canFire && !this.game.registry.get('sfxMuted')) this.sound.play('gun_shot_single', { volume: 0.5 }); });
     }
 
-    // --- MEJORADO: Ataque de mouse con efectos visuales ---
-    enemyAttack() {
-        if (this.isGameOver) return;
-        this.enemies.getChildren().forEach(enemy => {
-            if (enemy.active) {
-                const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
-                const spread = (1 - this.difficulty.accuracy) * (Math.PI / 4);
-                const finalAngle = angle + Phaser.Math.FloatBetween(-spread, spread);
-                
-                const projectile = this.enemyProjectiles.create(enemy.x, enemy.y, 'mouse-nivel3').setScale(0.1);
-                
-                projectile.setRotation(finalAngle + Math.PI / 2); // Rotar para que apunte hacia adelante
-                
-                // Estela de partículas "digitales"
-                const trail = this.add.particles(0, 0, 'mouse-nivel3', {
-                    speed: 10,
-                    scale: { start: 0.05, end: 0 },
-                    alpha: { start: 0.8, end: 0.2 },
-                    tint: 0x00ffff, // Tinte cian para un look digital
-                    blendMode: 'ADD',
-                    lifespan: 500
-                });
-                trail.startFollow(projectile);
-                projectile.setData('trail', trail); // Guardar la estela para destruirla después
-
-                this.physics.velocityFromRotation(finalAngle, 300, projectile.body.velocity);
-            }
-        });
-    }
-
     updateObjective() {
         const remaining = this.enemiesToDefeat - this.enemiesDefeated;
         if (remaining > 0) {
@@ -134,46 +103,11 @@ class Level3Scene extends Phaser.Scene {
         }
     }
 
-    // --- NUEVA FUNCIÓN para destruir proyectiles y sus efectos de forma limpia ---
-    destroyProjectile(projectile) {
-        projectile.getData('trail')?.destroy();
-        projectile.destroy();
-    }
-
-    playerHitByProjectile(player, projectile) {
-        if (this.isGameOver) return;
-        this.cameras.main.shake(100, 0.02);
-        this.events.emit('loseHealth', this.difficulty.damage);
-        this.destroyProjectile(projectile); // Usar la nueva función
-        if (this.registry.get('health') <= 0) this.gameOver();
-    }
-
-    // --- MEJORADO: Animación de destrucción para los mouses ---
-    bulletHitProjectile(bullet, projectile) {
-        const explosionX = projectile.x;
-        const explosionY = projectile.y;
-        
-        this.destroyBullet(bullet);
-        this.destroyProjectile(projectile); // Usar la nueva función
-
-        // Efecto de explosión de "chispas digitales"
-        const particles = this.add.particles(explosionX, explosionY, 'bullet_procedural', { // Usamos la textura de la bala para chispas
-            speed: { min: 50, max: 200 },
-            angle: { min: 0, max: 360 },
-            scale: { start: 0.8, end: 0 },
-            tint: [0x00ffff, 0x00ff00, 0xff00ff], // Colores variados
-            blendMode: 'ADD',
-            lifespan: 400,
-            gravityY: 100,
-            emitting: false
-        });
-        particles.emitParticle(20);
-        this.time.delayedCall(400, () => particles.destroy());
-    }
     createWall(x, y, width, height, color = 0x5d4037) {
         const wall = this.add.rectangle(x, y, width, height, color).setStrokeStyle(2, 0x1a0d1f);
         this.walls.add(wall);
     }
+
     update(time) {
         if (this.isGameOver) return;
         const speed = 300;
@@ -182,16 +116,17 @@ class Level3Scene extends Phaser.Scene {
         else if (this.cursors.right.isDown || this.wasd.D.isDown) this.player.setVelocityX(speed);
         if (this.cursors.up.isDown || this.wasd.W.isDown) this.player.setVelocityY(-speed);
         else if (this.cursors.down.isDown || this.wasd.S.isDown) this.player.setVelocityY(speed);
+        
         const basePlayerScale = 0.25;
-        const gunScaleRatio = 1.2;
         const perspectiveScale = 1 + (this.player.y / this.scale.height - 0.5) * 0.2;
-        const currentPlayerScale = basePlayerScale * perspectiveScale;
-        this.player.setScale(currentPlayerScale);
-        this.gun.setScale(currentPlayerScale * gunScaleRatio);
+        this.player.setScale(basePlayerScale * perspectiveScale);
+
         this.player.setDepth(this.player.y);
         this.gun.setDepth(this.player.y + 1);
+        
         const angle = Phaser.Math.Angle.Between(this.player.x, this.player.y, this.input.x, this.input.y);
         this.gun.setPosition(this.player.x, this.player.y).setRotation(angle);
+        
         if (this.input.x < this.player.x) {
             this.player.setFlipX(true);
             this.gun.setFlipY(true);
@@ -199,6 +134,7 @@ class Level3Scene extends Phaser.Scene {
             this.player.setFlipX(false);
             this.gun.setFlipY(false);
         }
+        
         if (this.canFire && this.input.activePointer.isDown) {
             if (time > (this.lastFired || 0)) {
                 this.fireBullet(angle);
@@ -214,6 +150,7 @@ class Level3Scene extends Phaser.Scene {
                 this.isFiringAuto = false;
             }
         }
+        
         this.enemies.getChildren().forEach(enemy => {
             if (enemy.active) {
                 enemy.getData('aura').setPosition(enemy.x, enemy.y);

@@ -12,25 +12,19 @@ class ArmoryScene extends Phaser.Scene {
 
         this.weaponData = [
             {
-                key: 'gun',
-                name: 'AK-47 "Clásico"',
+                key: 'gun', name: 'AK-47 "Clásico"',
                 description: 'Un rifle de asalto fiable y robusto. Eficaz a media distancia, pero su retroceso puede dificultar la precisión en ráfagas largas.',
-                stats: { 'DAÑO': 7, 'CADENCIA': 8, 'PRECISIÓN': 5, 'PESO': 6 },
-                unlocked: true
+                stats: { 'DAÑO': 7, 'CADENCIA': 8, 'PRECISIÓN': 5, 'PESO': 6 }, unlocked: true
             },
             {
-                key: 'shotgun_placeholder',
-                name: 'Escopeta "Rompedora"',
+                key: 'mini-uzi', name: 'Mini Uzi "Avispa"',
+                description: 'Extremadamente rápida y ligera, ideal para el combate a corta distancia. Su precisión se resiente en ráfagas prolongadas.',
+                stats: { 'DAÑO': 4, 'CADENCIA': 10, 'PRECISIÓN': 6, 'PESO': 2 }, unlocked: true
+            },
+            {
+                key: 'shotgun_placeholder', name: 'Escopeta "Rompedora"',
                 description: 'Devastadora a corta distancia. Dispersa una lluvia de perdigones que puede alcanzar a múltiples objetivos, pero es ineficaz de lejos.',
-                stats: { 'DAÑO': 9, 'CADENCIA': 2, 'PRECISIÓN': 3, 'PESO': 8 },
-                unlocked: false
-            },
-            {
-                key: 'smg_placeholder',
-                name: 'Subfusil "Aguijón"',
-                description: 'Extremadamente rápido y ligero, ideal para moverse y disparar. Su bajo daño por bala se compensa con una cadencia de fuego abrumadora.',
-                stats: { 'DAÑO': 4, 'CADENCIA': 10, 'PRECISIÓN': 7, 'PESO': 3 },
-                unlocked: false
+                stats: { 'DAÑO': 9, 'CADENCIA': 2, 'PRECISIÓN': 3, 'PESO': 8 }, unlocked: false
             }
         ];
 
@@ -61,7 +55,11 @@ class ArmoryScene extends Phaser.Scene {
 
             if (weapon.unlocked) {
                 const imageKey = this.textures.exists(weapon.key) ? weapon.key : 'gun';
-                const weaponImage = this.add.image(0, -30, imageKey).setScale(0.5);
+                const weaponImage = this.add.image(0, -30, imageKey);
+                
+                // --- LÓGICA DE ESCALADO ESTANDARIZADO ---
+                this.scaleImageToFit(weaponImage, 200, 100); // (imagen, ancho máximo, alto máximo)
+
                 const nameText = this.add.text(0, 80, weapon.name, { fontSize: '20px', fontFamily: '"Merriweather", serif', align: 'center', wordWrap: { width: cardWidth - 20 } }).setOrigin(0.5);
                 
                 if (weapon.key === selectedWeaponKey) {
@@ -85,7 +83,6 @@ class ArmoryScene extends Phaser.Scene {
         });
     }
 
-    // --- FUNCIÓN DEL PANEL CON LA CORRECCIÓN DE ALINEACIÓN ---
     showWeaponDetail(weapon) {
         if (this.isPanelOpen) return;
         this.isPanelOpen = true;
@@ -102,80 +99,46 @@ class ArmoryScene extends Phaser.Scene {
         const panelHeight = 500;
         const panelBG = this.add.rectangle(0, 0, panelWidth, panelHeight, 0x1a1a1a).setStrokeStyle(2, 0x444444);
         
-        // Columna Izquierda (Imagen del Arma)
         const leftPanel = this.add.container(-panelWidth / 4, 0);
         const imageBG = this.add.rectangle(0, 0, panelWidth / 2 - 40, panelHeight - 40, 0x111111);
         const imageKey = this.textures.exists(weapon.key) ? weapon.key : 'gun';
-        const weaponImage = this.add.image(0, 0, imageKey).setScale(0.9);
+        const weaponImage = this.add.image(0, 0, imageKey);
+        
+        // --- LÓGICA DE ESCALADO ESTANDARIZADO (para el panel grande) ---
+        this.scaleImageToFit(weaponImage, 320, 180);
+
         leftPanel.add([imageBG, weaponImage]);
         this.tweens.add({ targets: weaponImage, y: weaponImage.y - 10, duration: 1500, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
 
-        // Columna Derecha (Información)
         const rightPanel = this.add.container(panelWidth / 4, 0);
         const padding = 30;
         const infoWidth = panelWidth / 2 - (padding * 2);
 
-        const weaponName = this.add.text(0, -panelHeight / 2 + padding, weapon.name, { 
-            fontSize: '42px', 
-            fontFamily: '"Merriweather", serif' 
-        }).setOrigin(0.5, 0);
-
-        const descText = this.add.text(-infoWidth / 2, weaponName.y + weaponName.height + 20, weapon.description, { 
-            fontSize: '18px', 
-            fontFamily: 'Roboto', 
-            color: '#cccccc',
-            lineSpacing: 6, 
-            wordWrap: { width: infoWidth } 
-        });
-
-        const statsTitle = this.add.text(-infoWidth / 2, descText.y + descText.height + 30, 'ESPECIFICACIONES:', { 
-            fontSize: '16px', 
-            color: '#999999' 
-        });
+        const weaponName = this.add.text(0, -panelHeight / 2 + padding, weapon.name, { fontSize: '42px', fontFamily: '"Merriweather", serif' }).setOrigin(0.5, 0);
+        const descText = this.add.text(-infoWidth / 2, weaponName.y + weaponName.height + 20, weapon.description, { fontSize: '18px', fontFamily: 'Roboto', color: '#cccccc', lineSpacing: 6, wordWrap: { width: infoWidth } });
+        const statsTitle = this.add.text(-infoWidth / 2, descText.y + descText.height + 30, 'ESPECIFICACIONES:', { fontSize: '16px', color: '#999999' });
 
         let yPos = statsTitle.y + 40;
         for (const [stat, value] of Object.entries(weapon.stats)) {
-            // Texto del Stat
             const statText = this.add.text(-infoWidth / 2, yPos, stat, { fontSize: '18px', fontFamily: 'Roboto' });
-            
-            // --- CORRECCIÓN DE POSICIÓN X ---
-            // Se mueven las barras más a la derecha para no tapar el texto.
             const barX = statText.x + 150; 
             const barWidth = infoWidth - 150;
-
             const barBG = this.add.rectangle(barX, yPos + 10, barWidth, 12, 0x333333).setOrigin(0, 0.5);
             const barValue = this.add.rectangle(barX, yPos + 10, 0, 12, 0x00bfff).setOrigin(0, 0.5);
             
-            this.tweens.add({
-                targets: barValue,
-                width: (barWidth * value) / 10,
-                duration: 500,
-                delay: 200,
-                ease: 'Power2'
-            });
-
+            this.tweens.add({ targets: barValue, width: (barWidth * value) / 10, duration: 500, delay: 200, ease: 'Power2' });
             rightPanel.add([statText, barBG, barValue]);
             yPos += 35;
         }
 
-        const equipButton = this.add.text(0, panelHeight / 2 - 50, 'EQUIPAR ARMA', { 
-            fontSize: '24px', 
-            fontFamily: 'Roboto',
-            backgroundColor: '#0088aa', 
-            padding: { x: 30, y: 15 } 
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-
+        const equipButton = this.add.text(0, panelHeight / 2 - 50, 'EQUIPAR ARMA', { fontSize: '24px', fontFamily: 'Roboto', backgroundColor: '#0088aa', padding: { x: 30, y: 15 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
         rightPanel.add([weaponName, descText, statsTitle, equipButton]);
-
         panel.add([panelBG, leftPanel, rightPanel]);
 
         const closePanel = () => {
             if (!this.isPanelOpen) return;
             this.isPanelOpen = false;
-            this.tweens.add({ targets: panel, scale: 0, alpha: 0, ease: 'Power2', duration: 300, onComplete: () => {
-                overlay.destroy();
-                panel.destroy();
-            }});
+            this.tweens.add({ targets: panel, scale: 0, alpha: 0, ease: 'Power2', duration: 300, onComplete: () => { overlay.destroy(); panel.destroy(); }});
         };
 
         overlay.on('pointerdown', closePanel);
@@ -186,6 +149,14 @@ class ArmoryScene extends Phaser.Scene {
         });
 
         this.tweens.add({ targets: panel, scale: 1, ease: 'Back.easeOut', duration: 400 });
+    }
+
+    // --- NUEVA FUNCIÓN HELPER PARA ESCALAR IMÁGENES ---
+    scaleImageToFit(image, maxWidth, maxHeight) {
+        const scaleX = maxWidth / image.width;
+        const scaleY = maxHeight / image.height;
+        const scale = Math.min(scaleX, scaleY);
+        image.setScale(scale);
     }
 
     transitionToScene(sceneKey) {

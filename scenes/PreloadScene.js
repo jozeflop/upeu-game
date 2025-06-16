@@ -28,6 +28,7 @@ class PreloadScene extends Phaser.Scene {
         // Cargando imágenes
         this.load.image('upeu_map', 'assets/images/upeu_map.jpg');
         this.load.image('gun', 'assets/images/gun.png');
+        this.load.image('mini-uzi', 'assets/images/mini-uzi.png');
         this.load.image('zombie', 'assets/images/zombie.png');
         this.load.image('lock', 'assets/images/lock.png');
         this.load.image('music_on', 'assets/images/music_on.png');
