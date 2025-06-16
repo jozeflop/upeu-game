@@ -58,8 +58,6 @@ class BestiaryScene extends Phaser.Scene {
         const cardWidth = 600;
         const cardHeight = 380;
         const cardSpacing = 50;
-        
-        // --- CORRECCIÓN ESTÉTICA: La primera tarjeta ahora empieza en el centro de la pantalla ---
         const startX = width / 2;
 
         zombieData.forEach((zombie, index) => {
@@ -81,70 +79,54 @@ class BestiaryScene extends Phaser.Scene {
                 const infoPanel = this.add.container(cardWidth / 4, 0);
                 mainContainer.add(infoPanel);
                 
-                const padding = 25;
+                const padding = 30;
                 const infoWidth = cardWidth / 2 - (padding * 2);
 
-                const nameText = this.add.text(-infoWidth / 2, -cardHeight / 2 + padding, zombie.name, { 
-                    fontSize: '32px', 
-                    fontFamily: '"Merriweather", serif',
-                    wordWrap: { width: infoWidth }
-                });
-
-                const descText = this.add.text(-infoWidth / 2, nameText.y + nameText.height + 15, zombie.description, { 
-                    fontSize: '16px', 
-                    fontFamily: 'Roboto', 
-                    color: '#cccccc',
-                    wordWrap: { width: infoWidth }, 
-                    lineSpacing: 5 
-                });
-
+                const nameText = this.add.text(-infoWidth / 2, -cardHeight / 2 + padding, zombie.name, { fontSize: '32px', fontFamily: '"Merriweather", serif', wordWrap: { width: infoWidth } });
+                const descText = this.add.text(-infoWidth / 2, nameText.y + nameText.height + 15, zombie.description, { fontSize: '16px', fontFamily: 'Roboto', color: '#cccccc', wordWrap: { width: infoWidth }, lineSpacing: 5 });
                 const attackTitleY = descText.y + descText.height + 25;
-                const attackTitle = this.add.text(-infoWidth / 2, attackTitleY, 'ATAQUE CONOCIDO:', {
-                    fontSize: '14px',
-                    fontFamily: 'Roboto',
-                    color: '#999999'
-                });
-
-                const attackY = attackTitle.y + attackTitle.height + 15;
-                const projectileImage = this.add.image(-infoWidth / 2, attackY, zombie.projectileImageKey)
-                    .setScale(zombie.projectileImageKey === 'mouse-nivel3' ? 0.25 : 0.6)
-                    .setOrigin(0, 0);
+                const attackTitle = this.add.text(-infoWidth / 2, attackTitleY, 'ATAQUE CONOCIDO:', { fontSize: '14px', fontFamily: 'Roboto', color: '#999999' });
+                const attackY = attackTitle.y + attackTitle.height + 25;
                 
-                const projectileName = this.add.text(projectileImage.x + projectileImage.displayWidth + 15, attackY, zombie.projectileName, { 
-                    fontSize: '20px', 
-                    fontFamily: '"Merriweather", serif',
-                    fontStyle: 'bold' 
-                });
+                // --- CORRECCIÓN DEL ERROR ---
+                // 1. Crear la imagen del proyectil en su posición X inicial.
+                const projectileImage = this.add.image(-infoWidth / 2, attackY, zombie.projectileImageKey).setOrigin(0, 0);
                 
-                const projectileDesc = this.add.text(projectileImage.x + projectileImage.displayWidth + 15, projectileName.y + projectileName.height + 5, zombie.projectileDescription, { 
-                    fontSize: '14px', 
-                    fontFamily: 'Roboto',
-                    color: '#cccccc',
-                    wordWrap: { width: infoWidth - projectileImage.displayWidth - 20 } 
-                });
+                // 2. Escalarla a un tamaño consistente.
+                this.scaleImageToFit(projectileImage, 64, 64);
+                
+                // 3. AHORA SÍ, usar sus propiedades para calcular la posición del texto.
+                const textX = projectileImage.x + projectileImage.displayWidth + 15;
+                const projectileName = this.add.text(textX, attackY, zombie.projectileName, { fontSize: '20px', fontFamily: '"Merriweather", serif', fontStyle: 'bold' });
+                const projectileDesc = this.add.text(textX, projectileName.y + projectileName.height + 5, zombie.projectileDescription, { fontSize: '14px', fontFamily: 'Roboto', color: '#cccccc', wordWrap: { width: infoWidth - projectileImage.displayWidth - 20 } });
 
                 infoPanel.add([nameText, descText, attackTitle, projectileImage, projectileName, projectileDesc]);
 
             } else {
                 const lockContainer = this.add.container(0, 0);
                 mainContainer.add(lockContainer);
-
                 const zombieImage = this.add.image(0, -40, zombie.imageKey).setScale(0.8).setTint(0x1a1a1a);
                 const lockImage = this.add.image(0, -40, 'lock').setScale(0.35);
                 const nameText = this.add.text(0, 80, '???', { fontSize: '48px', fontFamily: '"Merriweather", serif' }).setOrigin(0.5);
                 const descText = this.add.text(0, 130, 'Datos clasificados.\nRequiere mayor nivel de autorización.', { fontSize: '16px', fontFamily: 'Roboto', align: 'center', lineSpacing: 5 }).setOrigin(0.5);
-                
                 lockContainer.add([zombieImage, lockImage, nameText, descText]);
             }
         });
 
-        const worldWidth = startX + (zombieData.length * (cardWidth + cardSpacing));
+        const worldWidth = startX * 2 + (zombieData.length - 1) * (cardWidth + cardSpacing);
         this.cameras.main.setBounds(0, 0, worldWidth, height);
 
         this.input.on('pointermove', (pointer) => {
             if (!pointer.isDown) return;
             this.cameras.main.scrollX -= (pointer.x - pointer.prevPosition.x) / this.cameras.main.zoom;
         });
+    }
+
+    scaleImageToFit(image, maxWidth, maxHeight) {
+        const scaleX = maxWidth / image.width;
+        const scaleY = maxHeight / image.height;
+        const scale = Math.min(scaleX, scaleY);
+        image.setScale(scale);
     }
 
     transitionToScene(sceneKey) {
