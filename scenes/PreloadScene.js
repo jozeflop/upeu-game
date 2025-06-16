@@ -46,7 +46,7 @@ class PreloadScene extends Phaser.Scene {
 
         // --- AÑADIDOS PARA NIVEL 3 ---
         this.load.image('zombie-nivel3', 'assets/images/zombie-nivel3.png');
-        this.load.image('dados-nivel3', 'assets/images/dados-nivel3.png');
+        this.load.image('mouse-nivel3', 'assets/images/mouse-nivel3.png');
         // -----------------------------
 
         this.load.spritesheet('zombie-menu', 'assets/images/zombie-menu.png', {

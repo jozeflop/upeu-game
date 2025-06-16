@@ -23,9 +23,8 @@ class Level3Scene extends Phaser.Scene {
         this.enemiesToDefeat = objectiveCount;
         this.enemiesDefeated = 0;
         
-       // --- CORREGIDO: Posición Y ajustada para bajar los textos ---
-       this.objectiveText = this.add.text(width / 2, 60, `Objetivo: Elimina a ${this.enemiesToDefeat} zombies`, { fontSize: '24px', color: '#ff5722', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
-       this.remainingText = this.add.text(width / 2, 90, `Zombies restantes: ${this.enemiesToDefeat}`, { fontSize: '20px', color: '#ffffff', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
+        this.objectiveText = this.add.text(width / 2, 60, `Objetivo: Elimina a ${this.enemiesToDefeat} zombies`, { fontSize: '24px', color: '#ff5722', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
+        this.remainingText = this.add.text(width / 2, 90, `Zombies restantes: ${this.enemiesToDefeat}`, { fontSize: '20px', color: '#ffffff', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
 
         this.cameras.main.setBackgroundColor('#2c1e2e');
         this.add.grid(width / 2, height / 2, width, height, 64, 64, 0xff00ff, 0.04);
@@ -51,8 +50,6 @@ class Level3Scene extends Phaser.Scene {
         this.exitZone = this.add.rectangle(width - 32, height / 2, 64, 128, 0xff0000, 0.2).setStrokeStyle(2, 0xff0000);
         this.physics.world.enable(this.exitZone);
         this.exitZone.body.enable = false;
-
-        // --- CORREGIDO: Posición Y del texto de la salida ajustada ---
         this.exitText = this.add.text(this.exitZone.x, this.exitZone.y + 50, 'BLOQUEADO', {color: '#ff0000'}).setOrigin(0.5);
 
         const selectedCharKey = this.game.registry.get('selectedCharacterKey') || 'char1';
@@ -63,12 +60,15 @@ class Level3Scene extends Phaser.Scene {
 
         this.bullets = this.physics.add.group({ runChildUpdate: true });
         this.enemies = this.physics.add.group();
-        this.enemyProjectiles = this.physics.add.group({ runChildUpdate: true });
+        this.enemyProjectiles = this.physics.add.group();
 
         this.physics.add.collider(this.enemies, this.walls);
         this.physics.add.collider(this.enemies, this.enemies);
         this.physics.add.collider(this.bullets, this.walls, (bullet) => this.destroyBullet(bullet));
-        this.physics.add.collider(this.enemyProjectiles, this.walls, (projectile) => this.destroyProjectile(projectile));
+        
+        // --- CORREGIDO: Se elimina la colisión de proyectiles con las paredes ---
+        // this.physics.add.collider(this.enemyProjectiles, this.walls, ...); // LÍNEA ELIMINADA
+
         this.physics.add.overlap(this.bullets, this.enemies, this.bulletHitEnemy, null, this);
         this.physics.add.overlap(this.player, this.enemies, this.playerHitEnemy, null, this);
         this.physics.add.overlap(this.player, this.enemyProjectiles, this.playerHitByProjectile, null, this);
@@ -87,79 +87,82 @@ class Level3Scene extends Phaser.Scene {
         this.input.on('pointerdown', () => { if (this.canFire && !this.game.registry.get('sfxMuted')) this.sound.play('gun_shot_single', { volume: 0.5 }); });
     }
 
-    // --- CORREGIDO: Se actualiza solo el texto de restantes ---
+    // --- MEJORADO: Ataque de mouse con efectos visuales ---
+    enemyAttack() {
+        if (this.isGameOver) return;
+        this.enemies.getChildren().forEach(enemy => {
+            if (enemy.active) {
+                const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
+                const spread = (1 - this.difficulty.accuracy) * (Math.PI / 4);
+                const finalAngle = angle + Phaser.Math.FloatBetween(-spread, spread);
+                
+                const projectile = this.enemyProjectiles.create(enemy.x, enemy.y, 'mouse-nivel3').setScale(0.1);
+                
+                projectile.setRotation(finalAngle + Math.PI / 2); // Rotar para que apunte hacia adelante
+                
+                // Estela de partículas "digitales"
+                const trail = this.add.particles(0, 0, 'mouse-nivel3', {
+                    speed: 10,
+                    scale: { start: 0.05, end: 0 },
+                    alpha: { start: 0.8, end: 0.2 },
+                    tint: 0x00ffff, // Tinte cian para un look digital
+                    blendMode: 'ADD',
+                    lifespan: 500
+                });
+                trail.startFollow(projectile);
+                projectile.setData('trail', trail); // Guardar la estela para destruirla después
+
+                this.physics.velocityFromRotation(finalAngle, 300, projectile.body.velocity);
+            }
+        });
+    }
+
     updateObjective() {
         const remaining = this.enemiesToDefeat - this.enemiesDefeated;
         if (remaining > 0) {
             this.remainingText.setText(`Zombies restantes: ${remaining}`);
         } else {
             this.objectiveText.setText('¡Salida Desbloqueada!').setColor('#00ff00');
-            this.remainingText.setVisible(false); // Ocultar el contador
+            this.remainingText.setVisible(false);
             this.unlockExit();
         }
     }
 
-    // ... (El resto del código no cambia)
-    enemyAttack() {
-        if (this.isGameOver) return;
-        this.enemies.getChildren().forEach(enemy => {
-            if (enemy.active) {
-                const baseAngle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
-                const spread = Math.PI / 8;
-                for (let i = -1; i <= 1; i++) {
-                    const finalAngle = baseAngle + (i * spread / 2) + Phaser.Math.FloatBetween(-spread/10, spread/10);
-                    const projectile = this.enemyProjectiles.create(enemy.x, enemy.y, 'dados-nivel3').setScale(0.15);
-                    this.physics.velocityFromRotation(finalAngle, 350, projectile.body.velocity);
-                    projectile.body.setGravityY(300);
-                    this.tweens.add({
-                        targets: projectile,
-                        alpha: { from: 0.7, to: 1.0 },
-                        scale: { from: 0.15, to: 0.18 },
-                        duration: 200,
-                        yoyo: true,
-                        repeat: -1
-                    });
-                    const trail = this.add.particles(0, 0, 'dados-nivel3', {
-                        speed: 20,
-                        scale: { start: 0.08, end: 0 },
-                        alpha: { start: 0.5, end: 0 },
-                        tint: 0xff0000,
-                        blendMode: 'ADD',
-                        lifespan: 400
-                    });
-                    trail.startFollow(projectile);
-                    projectile.setData('trail', trail);
-                }
-            }
-        });
-    }
+    // --- NUEVA FUNCIÓN para destruir proyectiles y sus efectos de forma limpia ---
     destroyProjectile(projectile) {
         projectile.getData('trail')?.destroy();
         projectile.destroy();
     }
+
     playerHitByProjectile(player, projectile) {
         if (this.isGameOver) return;
         this.cameras.main.shake(100, 0.02);
         this.events.emit('loseHealth', this.difficulty.damage);
-        this.destroyProjectile(projectile);
+        this.destroyProjectile(projectile); // Usar la nueva función
         if (this.registry.get('health') <= 0) this.gameOver();
     }
+
+    // --- MEJORADO: Animación de destrucción para los mouses ---
     bulletHitProjectile(bullet, projectile) {
         const explosionX = projectile.x;
         const explosionY = projectile.y;
+        
         this.destroyBullet(bullet);
-        this.destroyProjectile(projectile);
-        const particles = this.add.particles(explosionX, explosionY, 'dados-nivel3', {
-            speed: { min: -150, max: 150 },
+        this.destroyProjectile(projectile); // Usar la nueva función
+
+        // Efecto de explosión de "chispas digitales"
+        const particles = this.add.particles(explosionX, explosionY, 'bullet_procedural', { // Usamos la textura de la bala para chispas
+            speed: { min: 50, max: 200 },
             angle: { min: 0, max: 360 },
-            scale: { start: 0.1, end: 0 },
+            scale: { start: 0.8, end: 0 },
+            tint: [0x00ffff, 0x00ff00, 0xff00ff], // Colores variados
             blendMode: 'ADD',
-            lifespan: 300,
+            lifespan: 400,
             gravityY: 100,
             emitting: false
         });
         particles.emitParticle(20);
-        this.time.delayedCall(300, () => particles.destroy());
+        this.time.delayedCall(400, () => particles.destroy());
     }
     createWall(x, y, width, height, color = 0x5d4037) {
         const wall = this.add.rectangle(x, y, width, height, color).setStrokeStyle(2, 0x1a0d1f);
