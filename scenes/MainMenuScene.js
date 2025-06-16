@@ -68,8 +68,10 @@ class MainMenuScene extends Phaser.Scene {
         });
     }
 
+    // --- SELECCIÓN DE PERSONAJE COMPLETAMENTE REDISEÑADA ---
     createCharSelectMenu(width, height) {
         const subTitle = this.add.text(width / 2, 80, 'Seleccionar Sobreviviente', { fontSize: '48px', fontFamily: '"Merriweather", serif', color: '#e0e0e0' }).setOrigin(0.5);
+
         const characters = [
             { key: 'char1', name: 'Jared', age: 21, profession: 'Estudiante de Ing. de Sistemas', sin: 'Desvió fondos de la universidad a una cuenta offshore para "proyectos personales".' },
             { key: 'char2', name: 'Macaco', age: 35, profession: 'Bióloga Genetista', sin: 'Liberó una versión temprana del virus en un laboratorio rival para sabotear su investigación.' },
@@ -78,14 +80,22 @@ class MainMenuScene extends Phaser.Scene {
         ];
         let currentIndex = characters.findIndex(c => c.key === (this.game.registry.get('selectedCharacterKey') || 'char1'));
         if (currentIndex === -1) currentIndex = 0;
-        const card = this.add.rectangle(width / 2, height / 2 + 20, 800, 450, 0x1a1a1a).setStrokeStyle(1, 0x555555);
-        const charImage = this.add.image(width / 2 - 200, height / 2 + 20, characters[currentIndex].key);
-        this.scaleImageToFit(charImage, 300, 300);
-        const nameText = this.add.text(width / 2 + 180, height / 2 - 150, characters[currentIndex].name, { fontSize: '40px', fontFamily: '"Merriweather", serif', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5, 0);
-        const leftArrow = this.add.text(width / 2 - 350, height / 2, '<', { fontSize: '64px', color: '#cccccc' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-        const rightArrow = this.add.text(width / 2 + 350, height / 2, '>', { fontSize: '64px', color: '#cccccc' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-        const storyButton = this.createButton('Ver Expediente', width / 2 + 180, height / 2 + 120, () => { this.showCharacterInfo(characters[currentIndex]); });
-        const selectButton = this.createButton('Seleccionar', width / 2 + 180, height / 2 + 180, () => {
+
+        const mainPanel = this.add.container(width / 2, height / 2 + 20);
+        
+        // Panel de la Izquierda (Imagen)
+        const leftPanel = this.add.container(-220, 0);
+        const imageBG = this.add.rectangle(0, 0, 400, 450, 0x1a1a1a).setStrokeStyle(1, 0x444444);
+        const charImage = this.add.image(0, 0, characters[currentIndex].key);
+        this.scaleImageToFit(charImage, 350, 400);
+        this.tweens.add({ targets: charImage, y: charImage.y - 10, duration: 1500, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+        leftPanel.add([imageBG, charImage]);
+
+        // Panel de la Derecha (Información)
+        const rightPanel = this.add.container(220, 0);
+        const nameText = this.add.text(0, -150, characters[currentIndex].name, { fontSize: '48px', fontFamily: '"Merriweather", serif', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
+        const storyButton = this.createButton('Ver Expediente', 0, 0, () => { this.showCharacterInfo(characters[currentIndex]); });
+        const selectButton = this.createButton('Seleccionar', 0, 80, () => {
             this.game.registry.set('selectedCharacterKey', characters[currentIndex].key);
             selectButton.getAt(0).setText('¡Seleccionado!');
             selectButton.getAt(1).setVisible(true).setStrokeStyle(2, 0xffd700);
@@ -94,15 +104,25 @@ class MainMenuScene extends Phaser.Scene {
             rightArrow.disableInteractive().setAlpha(0.3);
             this.time.delayedCall(1000, () => this.hideSubMenu());
         });
+        rightPanel.add([nameText, storyButton, selectButton]);
+
+        // Flechas de Navegación
+        const leftArrow = this.add.text(-450, 0, '<', { fontSize: '64px', color: '#cccccc' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        const rightArrow = this.add.text(450, 0, '>', { fontSize: '64px', color: '#cccccc' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        
+        mainPanel.add([leftPanel, rightPanel, leftArrow, rightArrow]);
+
         const updateDisplay = () => {
             charImage.setTexture(characters[currentIndex].key);
-            this.scaleImageToFit(charImage, 300, 300);
+            this.scaleImageToFit(charImage, 350, 400);
             nameText.setText(characters[currentIndex].name);
         };
+
         leftArrow.on('pointerdown', () => { currentIndex = (currentIndex - 1 + characters.length) % characters.length; updateDisplay(); });
         rightArrow.on('pointerdown', () => { currentIndex = (currentIndex + 1) % characters.length; updateDisplay(); });
+
         const backButton = this.createButton('Volver', width / 2, height - 100, () => this.hideSubMenu());
-        this.subMenuContainer.add([subTitle, card, charImage, nameText, storyButton, selectButton, leftArrow, rightArrow, backButton]);
+        this.subMenuContainer.add([subTitle, mainPanel, backButton]);
     }
 
     scaleImageToFit(image, maxWidth, maxHeight) {
@@ -112,37 +132,77 @@ class MainMenuScene extends Phaser.Scene {
         image.setScale(scale);
     }
 
-    showCharacterInfo(characterData) { const overlay = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x000000, 0.8).setOrigin(0).setInteractive(); const panelWidth = 600; const panelHeight = 400; const panel = this.add.container(this.scale.width / 2, this.scale.height / 2); const background = this.add.rectangle(0, 0, panelWidth, panelHeight, 0x2c2c2c).setStrokeStyle(1, 0x888888); const title = this.add.text(0, -panelHeight/2 + 40, 'EXPEDIENTE CLASIFICADO', { fontSize: '24px', fontFamily: '"Merriweather", serif', color: '#ffc107' }).setOrigin(0.5); const info = `NOMBRE: ${characterData.name}\nEDAD: ${characterData.age}\nPROFESIÓN: ${characterData.profession}\n\nINCIDENTE NOTABLE:\n${characterData.sin}`; const infoText = this.add.text(0, 20, info, { fontSize: '18px', fontFamily: '"Roboto", sans-serif', align: 'left', lineSpacing: 12, wordWrap: { width: panelWidth - 60 }, color: '#e0e0e0' }).setOrigin(0.5); const closeButton = this.createButton('[ CERRAR ]', 0, panelHeight/2 - 40, () => { panel.destroy(); overlay.destroy(); }); panel.add([background, title, infoText, closeButton]); }
+    // --- PANEL DE EXPEDIENTE REDISEÑADO ---
+    showCharacterInfo(characterData) {
+        if (this.isPanelOpen) return;
+        this.isPanelOpen = true;
+
+        const { width, height } = this.scale;
+        const overlay = this.add.rectangle(0, 0, width, height, 0x000000, 0).setOrigin(0).setInteractive();
+        this.tweens.add({ targets: overlay, alpha: 0.8, duration: 300 });
+
+        const panel = this.add.container(width / 2, height / 2);
+        panel.setScale(0);
+
+        const panelWidth = 700;
+        const panelHeight = 450;
+        const panelBG = this.add.rectangle(0, 0, panelWidth, panelHeight, 0x1a1a1a).setStrokeStyle(2, 0x444444);
+        
+        const title = this.add.text(0, -panelHeight/2 + 40, 'EXPEDIENTE CLASIFICADO', { fontSize: '28px', fontFamily: '"Merriweather", serif', color: '#ffc107' }).setOrigin(0.5);
+        
+        const info = `> NOMBRE: ${characterData.name}\n> EDAD: ${characterData.age}\n> PROFESIÓN: ${characterData.profession}\n\n> INCIDENTE NOTABLE:\n${characterData.sin}`;
+        const infoText = this.add.text(0, 0, info, { 
+            fontSize: '18px', 
+            fontFamily: '"Courier New", monospace', 
+            align: 'left', 
+            lineSpacing: 12, 
+            wordWrap: { width: panelWidth - 80 }, 
+            color: '#00ff00' 
+        }).setOrigin(0.5);
+        
+        const closeButton = this.add.text(0, panelHeight/2 - 40, '[ CERRAR EXPEDIENTE ]', { 
+            fontSize: '20px', 
+            fontFamily: '"Courier New", monospace', 
+            color: '#ff5722' 
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+        panel.add([panelBG, title, infoText, closeButton]);
+
+        const closePanel = () => {
+            if (!this.isPanelOpen) return;
+            this.isPanelOpen = false;
+            this.tweens.add({ targets: panel, scale: 0, alpha: 0, ease: 'Power2', duration: 300, onComplete: () => {
+                overlay.destroy();
+                panel.destroy();
+            }});
+        };
+
+        overlay.on('pointerdown', closePanel);
+        closeButton.on('pointerdown', closePanel);
+
+        this.tweens.add({ targets: panel, scale: 1, ease: 'Back.easeOut', duration: 400 });
+    }
 
     createDiffSelectMenu(width, height) {
         const subTitle = this.add.text(width / 2, 100, 'Seleccionar Dificultad', { fontSize: '48px', fontFamily: '"Merriweather", serif', color: '#e0e0e0' }).setOrigin(0.5);
-
         const difficulties = [
             { name: 'Estudiante', description: 'Una amenaza manejable. Ideal para aprender las mecánicas.', stats: { 'VELOCIDAD': 3, 'DAÑO': 2, 'CANTIDAD': 4 }, settings: { name: 'Estudiante', spawnRate: 3000, speed: 80, damage: 10, accuracy: 0.5, attackRate: 2500 } },
             { name: 'Docente', description: 'El verdadero desafío. Los enemigos son más rápidos, agresivos y numerosos.', stats: { 'VELOCIDAD': 7, 'DAÑO': 5, 'CANTIDAD': 8 }, settings: { name: 'Docente', spawnRate: 1500, speed: 150, damage: 15, accuracy: 0.7, attackRate: 1500 } },
             { name: 'Ingeniero', description: 'Supervivencia táctica. Los enemigos son lentos pero implacables y letales.', stats: { 'VELOCIDAD': 2, 'DAÑO': 10, 'CANTIDAD': 6 }, settings: { name: 'Ingeniero', spawnRate: 2500, speed: 60, damage: 50, accuracy: 0.9, attackRate: 1000 } }
         ];
-        
         let selectedButton = null;
         let selectedSettings = null;
-
-        // --- CONTENEDOR PRINCIPAL PARA CENTRAR TODO ---
         const mainContentContainer = this.add.container(width / 2, height / 2);
-
-        const infoPanel = this.add.container(250, 0); // Posición relativa al contenedor principal
+        const infoPanel = this.add.container(250, 0);
         infoPanel.setAlpha(0);
-        
         const panelHeight = 450;
         const panelPadding = 40;
         const panelBG = this.add.rectangle(0, 0, 450, panelHeight, 0x1a1a1a).setStrokeStyle(1, 0x444444);
-        
         const infoTitle = this.add.text(0, -panelHeight/2 + panelPadding, 'ANÁLISIS DE AMENAZA', { fontSize: '24px', fontFamily: '"Merriweather", serif', color: '#ff5722' }).setOrigin(0.5);
         const infoDesc = this.add.text(0, panelHeight/2 - panelPadding, '', { fontSize: '16px', fontFamily: 'Roboto', align: 'center', wordWrap: { width: 400 }, lineSpacing: 5 }).setOrigin(0.5, 1);
         const radarContainer = this.add.container(0, 0);
-        
         infoPanel.add([panelBG, infoTitle, infoDesc, radarContainer]);
-        
-        const optionsContainer = this.add.container(-250, 0); // Posición relativa al contenedor principal
+        const optionsContainer = this.add.container(-250, 0);
         difficulties.forEach((diff, index) => {
             const yPos = -120 + (index * 120);
             const optionButton = this.createButton(diff.name, 0, yPos, () => {
@@ -161,9 +221,7 @@ class MainMenuScene extends Phaser.Scene {
             });
             optionsContainer.add(optionButton);
         });
-
         mainContentContainer.add([optionsContainer, infoPanel]);
-
         const confirmButton = this.createButton('Confirmar', width / 2, height - 100, () => {
             if (selectedSettings) {
                 this.game.registry.set('difficulty', selectedSettings);
@@ -171,7 +229,6 @@ class MainMenuScene extends Phaser.Scene {
             }
         }).setAlpha(0.5).disableInteractive();
         const backButton = this.createButton('Volver', width / 2, height - 170, () => this.hideSubMenu());
-
         this.subMenuContainer.add([subTitle, mainContentContainer, confirmButton, backButton]);
     }
 
@@ -179,16 +236,13 @@ class MainMenuScene extends Phaser.Scene {
         radarContainer.removeAll(true);
         const infoDesc = panel.getAt(2);
         infoDesc.setText(diffData.description);
-
         const graphics = this.add.graphics();
         radarContainer.add(graphics);
-
         const radarSize = 100;
         const center = { x: 0, y: 0 };
         const stats = diffData.stats;
         const statKeys = Object.keys(stats);
         const angleSlice = (Math.PI * 2) / statKeys.length;
-
         graphics.lineStyle(1, 0x444444, 0.5);
         for (let i = 0; i < statKeys.length; i++) {
             const angle = i * angleSlice - (Math.PI / 2);
@@ -198,7 +252,6 @@ class MainMenuScene extends Phaser.Scene {
         for (let i = 1; i <= 4; i++) {
             graphics.strokeCircle(center.x, center.y, (radarSize / 4) * i);
         }
-
         statKeys.forEach((key, i) => {
             const angle = i * angleSlice - (Math.PI / 2);
             const labelX = center.x + (radarSize + 25) * Math.cos(angle);
@@ -206,7 +259,6 @@ class MainMenuScene extends Phaser.Scene {
             const label = this.add.text(labelX, labelY, key, { fontSize: '14px', fontFamily: 'Roboto' }).setOrigin(0.5);
             radarContainer.add(label);
         });
-
         const threatShape = new Phaser.Geom.Polygon();
         statKeys.forEach((key, i) => {
             const value = stats[key];
@@ -215,12 +267,10 @@ class MainMenuScene extends Phaser.Scene {
             threatShape.setTo([ ...threatShape.points, new Phaser.Geom.Point(center.x + length * Math.cos(angle), center.y + length * Math.sin(angle)) ]);
         });
         threatShape.points.push(threatShape.points[0]);
-
         const threatGraphics = this.add.graphics();
         radarContainer.add(threatGraphics);
         threatGraphics.fillStyle(0xff5722, 0.4);
         threatGraphics.lineStyle(2, 0xff5722, 1);
-        
         const points = threatShape.points;
         let currentPoint = 0;
         const drawLine = () => {
@@ -235,7 +285,6 @@ class MainMenuScene extends Phaser.Scene {
             }
         };
         drawLine();
-
         if (panel.alpha === 0) {
             this.tweens.add({ targets: panel, alpha: 1, duration: 300 });
         }
