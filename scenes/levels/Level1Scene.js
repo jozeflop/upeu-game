@@ -6,7 +6,7 @@ class Level1Scene extends Phaser.Scene {
     }
 
     create() {
-        this.isGameOver = false; // Bandera para controlar el estado del juego
+        this.isGameOver = false;
 
         if (this.sound.context.state === 'suspended') {
             this.sound.context.resume();
@@ -22,7 +22,10 @@ class Level1Scene extends Phaser.Scene {
         if (this.difficulty.name === 'Ingeniero') objectiveCount = 15;
         this.enemiesToDefeat = objectiveCount;
         this.enemiesDefeated = 0;
-        this.objectiveText = this.add.text(width / 2, 60, `Zombies restantes: ${this.enemiesToDefeat}`, { fontSize: '24px', color: '#ff5722', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
+
+        // --- CORREGIDO: Se crean DOS objetos de texto ---
+        this.objectiveText = this.add.text(width / 2, 40, `Objetivo: Elimina a ${this.enemiesToDefeat} zombies`, { fontSize: '24px', color: '#ff5722', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
+        this.remainingText = this.add.text(width / 2, 70, `Zombies restantes: ${this.enemiesToDefeat}`, { fontSize: '20px', color: '#ffffff', fontFamily: '"Courier New", monospace' }).setOrigin(0.5);
 
         this.cameras.main.setBackgroundColor('#1e1e1e');
         this.add.grid(width / 2, height / 2, width, height, 64, 64, 0xffffff, 0.05);
@@ -81,21 +84,31 @@ class Level1Scene extends Phaser.Scene {
         this.input.on('pointerdown', () => { if (this.canFire && !this.game.registry.get('sfxMuted')) this.sound.play('gun_shot_single', { volume: 0.5 }); });
     }
 
+    // --- CORREGIDO: Se actualiza solo el texto de restantes ---
+    updateObjective() {
+        const remaining = this.enemiesToDefeat - this.enemiesDefeated;
+        if (remaining > 0) {
+            this.remainingText.setText(`Zombies restantes: ${remaining}`);
+        } else {
+            this.objectiveText.setText('¡Salida Desbloqueada!').setColor('#00ff00');
+            this.remainingText.setVisible(false); // Ocultar el contador
+            this.unlockExit();
+        }
+    }
+    
+    // ... (El resto del código no cambia)
     createWall(x, y, width, height) {
         const wall = this.add.rectangle(x, y, width, height, 0x5d4037).setStrokeStyle(2, 0x8d6e63);
         this.walls.add(wall);
     }
-
     update(time) {
         if (this.isGameOver) return;
-
         const speed = 300;
         this.player.setVelocity(0);
         if (this.cursors.left.isDown || this.wasd.A.isDown) this.player.setVelocityX(-speed);
         else if (this.cursors.right.isDown || this.wasd.D.isDown) this.player.setVelocityX(speed);
         if (this.cursors.up.isDown || this.wasd.W.isDown) this.player.setVelocityY(-speed);
         else if (this.cursors.down.isDown || this.wasd.S.isDown) this.player.setVelocityY(speed);
-
         const basePlayerScale = 0.25;
         const gunScaleRatio = 1.2;
         const perspectiveScale = 1 + (this.player.y / this.scale.height - 0.5) * 0.2;
@@ -104,10 +117,8 @@ class Level1Scene extends Phaser.Scene {
         this.gun.setScale(currentPlayerScale * gunScaleRatio);
         this.player.setDepth(this.player.y);
         this.gun.setDepth(this.player.y + 1);
-
         const angle = Phaser.Math.Angle.Between(this.player.x, this.player.y, this.input.x, this.input.y);
         this.gun.setPosition(this.player.x, this.player.y).setRotation(angle);
-
         if (this.input.x < this.player.x) {
             this.player.setFlipX(true);
             this.gun.setFlipY(true);
@@ -115,7 +126,6 @@ class Level1Scene extends Phaser.Scene {
             this.player.setFlipX(false);
             this.gun.setFlipY(false);
         }
-
         if (this.canFire && this.input.activePointer.isDown) {
             if (time > (this.lastFired || 0)) {
                 this.fireBullet(angle);
@@ -131,7 +141,6 @@ class Level1Scene extends Phaser.Scene {
                 this.isFiringAuto = false;
             }
         }
-
         this.enemies.getChildren().forEach(enemy => {
             if (enemy.active) {
                 enemy.getData('aura').setPosition(enemy.x, enemy.y);
@@ -139,7 +148,6 @@ class Level1Scene extends Phaser.Scene {
             }
         });
     }
-
     fireBullet(angle) {
         const bullet = this.bullets.get(this.gun.x, this.gun.y, 'bullet_procedural');
         if (bullet) {
@@ -150,7 +158,6 @@ class Level1Scene extends Phaser.Scene {
             bullet.setData('trail', trail);
         }
     }
-    
     spawnEnemy(x, y) {
         const enemy = this.enemies.create(x, y, 'zombie').setScale(0.3).setCollideWorldBounds(true);
         this.physics.add.collider(enemy, this.walls);
@@ -159,7 +166,6 @@ class Level1Scene extends Phaser.Scene {
         enemy.setData('aura', aura);
         return enemy;
     }
-
     spawnEnemyFromRandomEdge() {
         const edge = Phaser.Math.Between(0, 3);
         let x, y;
@@ -171,7 +177,6 @@ class Level1Scene extends Phaser.Scene {
         }
         this.spawnEnemy(x, y);
     }
-
     enemyAttack() {
         if (this.isGameOver) return;
         this.enemies.getChildren().forEach(enemy => {
@@ -184,17 +189,14 @@ class Level1Scene extends Phaser.Scene {
             }
         });
     }
-
     destroyBullet(bullet) {
         bullet.getData('trail')?.destroy();
         bullet.destroy();
     }
-
     destroyEnemy(enemy) {
         enemy.getData('aura')?.destroy();
         enemy.destroy();
     }
-
     bulletHitEnemy(bullet, enemy) {
         this.destroyBullet(bullet);
         this.destroyEnemy(enemy);
@@ -202,7 +204,6 @@ class Level1Scene extends Phaser.Scene {
         this.updateObjective();
         this.events.emit('addScore', 10);
     }
-
     playerHitEnemy(player, enemy) {
         if (this.isGameOver) return;
         this.cameras.main.shake(100, 0.02);
@@ -212,7 +213,6 @@ class Level1Scene extends Phaser.Scene {
             this.gameOver();
         }
     }
-
     playerHitByProjectile(player, projectile) {
         if (this.isGameOver) return;
         this.cameras.main.shake(100, 0.02);
@@ -222,7 +222,6 @@ class Level1Scene extends Phaser.Scene {
             this.gameOver();
         }
     }
-
     bulletHitProjectile(bullet, projectile) {
         const explosionX = projectile.x;
         const explosionY = projectile.y;
@@ -232,18 +231,6 @@ class Level1Scene extends Phaser.Scene {
         particles.emitParticle(10);
         this.time.delayedCall(300, () => particles.destroy());
     }
-
-    updateObjective() {
-        const remaining = this.enemiesToDefeat - this.enemiesDefeated;
-        if (remaining > 0) {
-            this.objectiveText.setText(`Zombies restantes: ${remaining}`);
-        } else {
-            this.objectiveText.setText('¡Salida Desbloqueada!');
-            this.objectiveText.setColor('#00ff00');
-            this.unlockExit();
-        }
-    }
-
     unlockExit() {
         if (this.spawnTimer) this.spawnTimer.remove();
         if (this.enemyAttackTimer) this.enemyAttackTimer.remove();
@@ -253,33 +240,25 @@ class Level1Scene extends Phaser.Scene {
         if (!this.game.registry.get('sfxMuted')) this.sound.play('success');
         this.physics.add.overlap(this.player, this.exitZone, this.reachExit, null, this);
     }
-
     gameOver() {
         if (this.isGameOver) return;
         this.isGameOver = true;
-
         this.music?.stop();
         this.shotAutoSound?.stop();
-
         this.spawnTimer?.remove();
         this.enemyAttackTimer?.remove();
-
         if (this.player.active) this.player.destroy();
         if (this.gun.active) this.gun.destroy();
-
         this.enemies.getChildren().forEach(enemy => this.destroyEnemy(enemy));
         this.enemyProjectiles.clear(true, true);
         this.bullets.clear(true, true);
-
         this.events.emit('gameOver');
     }
-
     reachExit() {
         const currentUnlocked = this.game.registry.get('unlockedLevels');
         if (this.level >= currentUnlocked) {
             this.game.registry.set('unlockedLevels', this.level + 1);
         }
-        
         this.music?.stop();
         this.shotAutoSound?.stop();
         this.scene.stop();

@@ -1,25 +1,26 @@
 // main.js
 const config = {
-    type: Phaser.AUTO,
-    scale: {
-        mode: Phaser.Scale.RESIZE,
-        parent: 'game-container',
-        width: '100%',
-        height: '100%'
+  type: Phaser.AUTO,
+  scale: {
+      mode: Phaser.Scale.RESIZE,
+      parent: 'game-container',
+      width: '100%',
+      height: '100%'
+  },
+  dom: {
+      createContainer: true
+  },
+  physics: {
+    default: 'arcade',
+    arcade: {
+      gravity: { y: 0 },
+      debug: false,
     },
-    dom: {
-        createContainer: true
-    },
-    physics: {
-      default: 'arcade',
-      arcade: {
-        gravity: { y: 0 },
-        debug: false,
-      },
-    },
-    scene: [PreloadScene, StoryScene, TutorialScene, MainMenuScene, LevelSelectScene, Level1Scene, Level2Scene, UIScene]
-  };
-  
+  },
+  // --- MODIFICADO ---
+  scene: [PreloadScene, StoryScene, TutorialScene, MainMenuScene, LevelSelectScene, Level1Scene, Level2Scene, Level3Scene, UIScene]
+};
+
 const game = new Phaser.Game(config);
 
 game.registry.set('unlockedLevels', 1);

@@ -11,20 +11,22 @@ class UIScene extends Phaser.Scene {
     }
 
     create() {
-        // --- AÑADIDO: Bandera para controlar la visibilidad del menú de pausa ---
         this.isMenuVisible = false;
 
         this.scoreText = this.add.text(20, 20, 'Puntaje: 0', { fontSize: '24px', color: '#ffffff' });
         this.healthText = this.add.text(this.scale.width - 20, 20, 'Salud: 100', { fontSize: '24px', color: '#00ff00' }).setOrigin(1, 0);
 
+        // YA NO SE CREA EL TEXTO DEL OBJETIVO AQUÍ
+
         this.createTopRightButtons();
 
         if (!this.levelScene) return;
 
-        // --- MODIFICADO: Simplificamos el listener, la lógica estará en showPauseMenu ---
         this.game.events.on('blur', () => {
             this.showPauseMenu();
         });
+
+        // YA NO SE ESCUCHAN EVENTOS PARA EL OBJETIVO
 
         this.levelScene.events.on('addScore', (points) => {
             const newScore = this.registry.get('score') + points;
@@ -34,9 +36,7 @@ class UIScene extends Phaser.Scene {
 
         this.levelScene.events.on('loseHealth', (amount) => {
             let newHealth = this.registry.get('health') - amount;
-            if (newHealth < 0) {
-                newHealth = 0;
-            }
+            if (newHealth < 0) newHealth = 0;
             this.registry.set('health', newHealth);
             this.healthText.setText('Salud: ' + newHealth);
             this.healthText.setColor(newHealth > 50 ? '#00ff00' : '#ff0000');
@@ -53,6 +53,7 @@ class UIScene extends Phaser.Scene {
         });
     }
 
+    // ... (El resto de la UIScene no cambia)
     createTopRightButtons() {
         const musicMuted = this.game.registry.get('musicMuted');
         const sfxMuted = this.game.registry.get('sfxMuted');
@@ -82,11 +83,10 @@ class UIScene extends Phaser.Scene {
     }
 
     showPauseMenu() {
-        // --- MODIFICADO: Comprobación robusta para evitar mostrar el menú múltiples veces ---
         if (this.isMenuVisible || !this.levelScene || this.levelScene.isGameOver || !this.levelScene.scene.isActive()) {
-            return; // No hacer nada si el menú ya está visible, el juego terminó o la escena no está activa.
+            return;
         }
-        this.isMenuVisible = true; // Activamos la bandera
+        this.isMenuVisible = true;
 
         this.levelScene.scene.pause();
         if (this.levelScene.music) this.levelScene.music.pause();
@@ -98,7 +98,7 @@ class UIScene extends Phaser.Scene {
         const title = this.add.text(0, -120, 'PAUSA', { fontSize: '48px', fontFamily: '"Merriweather", serif' }).setOrigin(0.5);
 
         const resumeButton = this.createMenuButton('Reanudar', 0, -20, () => {
-            this.isMenuVisible = false; // --- AÑADIDO: Reseteamos la bandera ---
+            this.isMenuVisible = false;
             panel.destroy();
             this.levelScene.scene.resume();
             if (this.levelScene.music) this.levelScene.music.resume();
@@ -106,7 +106,7 @@ class UIScene extends Phaser.Scene {
         });
 
         const restartButton = this.createMenuButton('Reiniciar Nivel', 0, 60, () => {
-            this.isMenuVisible = false; // --- AÑADIDO: Reseteamos la bandera ---
+            this.isMenuVisible = false;
             this.levelScene.music?.stop();
             this.levelScene.shotAutoSound?.stop();
             this.scene.stop();
@@ -114,7 +114,7 @@ class UIScene extends Phaser.Scene {
         });
 
         const menuButton = this.createMenuButton('Volver al Menú', 0, 140, () => {
-            this.isMenuVisible = false; // --- AÑADIDO: Reseteamos la bandera ---
+            this.isMenuVisible = false;
             this.levelScene.music?.stop();
             this.levelScene.shotAutoSound?.stop();
             this.scene.stop();
