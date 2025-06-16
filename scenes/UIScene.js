@@ -11,6 +11,9 @@ class UIScene extends Phaser.Scene {
     }
 
     create() {
+        // --- AÑADIDO: Bandera para controlar la visibilidad del menú de pausa ---
+        this.isMenuVisible = false;
+
         this.scoreText = this.add.text(20, 20, 'Puntaje: 0', { fontSize: '24px', color: '#ffffff' });
         this.healthText = this.add.text(this.scale.width - 20, 20, 'Salud: 100', { fontSize: '24px', color: '#00ff00' }).setOrigin(1, 0);
 
@@ -18,10 +21,9 @@ class UIScene extends Phaser.Scene {
 
         if (!this.levelScene) return;
 
+        // --- MODIFICADO: Simplificamos el listener, la lógica estará en showPauseMenu ---
         this.game.events.on('blur', () => {
-            if (this.levelScene && this.levelScene.scene.isActive() && !this.levelScene.isGameOver) {
-                this.showPauseMenu();
-            }
+            this.showPauseMenu();
         });
 
         this.levelScene.events.on('addScore', (points) => {
@@ -44,10 +46,8 @@ class UIScene extends Phaser.Scene {
             this.add.text(this.scale.width / 2, this.scale.height / 2, 'GAME OVER', { fontSize: '64px', color: '#ff0000', fontStyle: 'bold' }).setOrigin(0.5);
             this.add.text(this.scale.width / 2, this.scale.height / 2 + 50, 'Click para volver al menú', { fontSize: '24px', color: '#ffffff' }).setOrigin(0.5);
             this.input.once('pointerdown', () => {
-                // Detenemos la UIScene y la escena del nivel
                 this.scene.stop();
                 this.levelScene.scene.stop();
-                // Volvemos al menú principal
                 this.scene.start('MainMenuScene');
             });
         });
@@ -62,9 +62,7 @@ class UIScene extends Phaser.Scene {
         const sfxButton = this.add.image(this.scale.width - 190, 70, sfxMuted ? 'sfx_off' : 'sfx_on').setScale(0.08).setInteractive({ useHandCursor: true });
 
         pauseButton.on('pointerdown', () => {
-            if (this.levelScene && !this.levelScene.isGameOver) {
-                this.showPauseMenu();
-            }
+            this.showPauseMenu();
         });
 
         musicButton.on('pointerdown', () => {
@@ -84,6 +82,12 @@ class UIScene extends Phaser.Scene {
     }
 
     showPauseMenu() {
+        // --- MODIFICADO: Comprobación robusta para evitar mostrar el menú múltiples veces ---
+        if (this.isMenuVisible || !this.levelScene || this.levelScene.isGameOver || !this.levelScene.scene.isActive()) {
+            return; // No hacer nada si el menú ya está visible, el juego terminó o la escena no está activa.
+        }
+        this.isMenuVisible = true; // Activamos la bandera
+
         this.levelScene.scene.pause();
         if (this.levelScene.music) this.levelScene.music.pause();
         if (this.levelScene.shotAutoSound) this.levelScene.shotAutoSound.pause();
@@ -94,13 +98,15 @@ class UIScene extends Phaser.Scene {
         const title = this.add.text(0, -120, 'PAUSA', { fontSize: '48px', fontFamily: '"Merriweather", serif' }).setOrigin(0.5);
 
         const resumeButton = this.createMenuButton('Reanudar', 0, -20, () => {
+            this.isMenuVisible = false; // --- AÑADIDO: Reseteamos la bandera ---
             panel.destroy();
             this.levelScene.scene.resume();
             if (this.levelScene.music) this.levelScene.music.resume();
-            if (this.levelScene.shotAutoSound) this.levelScene.shotAutoSound.resume();
+            if (this.levelScene.shotAutoSound && this.levelScene.isFiringAuto) this.levelScene.shotAutoSound.resume();
         });
 
         const restartButton = this.createMenuButton('Reiniciar Nivel', 0, 60, () => {
+            this.isMenuVisible = false; // --- AÑADIDO: Reseteamos la bandera ---
             this.levelScene.music?.stop();
             this.levelScene.shotAutoSound?.stop();
             this.scene.stop();
@@ -108,6 +114,7 @@ class UIScene extends Phaser.Scene {
         });
 
         const menuButton = this.createMenuButton('Volver al Menú', 0, 140, () => {
+            this.isMenuVisible = false; // --- AÑADIDO: Reseteamos la bandera ---
             this.levelScene.music?.stop();
             this.levelScene.shotAutoSound?.stop();
             this.scene.stop();
