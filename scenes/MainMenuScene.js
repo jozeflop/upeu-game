@@ -48,11 +48,13 @@ class MainMenuScene extends Phaser.Scene {
     createMainMenu(width, height) {
         this.mainMenuContainer = this.add.container(width / 2, height / 2 + 50);
 
-        const playButton = this.createButton('Jugar', 0, 0, () => this.transitionToScene('LevelSelectScene'));
-        const charButton = this.createButton('Personaje', 0, 80, () => this.showSubMenu(this.createCharSelectMenu));
-        const diffButton = this.createButton('Dificultad', 0, 160, () => this.showSubMenu(this.createDiffSelectMenu));
+        // --- Diseño de botones ajustado para incluir el Bestiario ---
+        const playButton = this.createButton('Jugar', 0, -40, () => this.transitionToScene('LevelSelectScene'));
+        const charButton = this.createButton('Personaje', 0, 30, () => this.showSubMenu(this.createCharSelectMenu));
+        const diffButton = this.createButton('Dificultad', 0, 100, () => this.showSubMenu(this.createDiffSelectMenu));
+        const bestiaryButton = this.createButton('Bestiario', 0, 170, () => this.transitionToScene('BestiaryScene')); // <-- NUEVO BOTÓN
         
-        this.mainMenuContainer.add([playButton, charButton, diffButton]);
+        this.mainMenuContainer.add([playButton, charButton, diffButton, bestiaryButton]); // <-- AÑADIDO AL CONTENEDOR
         this.createSoundButtons(width, height);
     }
 

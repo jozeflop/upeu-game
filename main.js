@@ -18,7 +18,7 @@ const config = {
     },
   },
   // --- MODIFICADO ---
-  scene: [PreloadScene, StoryScene, TutorialScene, MainMenuScene, LevelSelectScene, Level1Scene, Level2Scene, Level3Scene, UIScene]
+  scene: [PreloadScene, StoryScene, TutorialScene, MainMenuScene, LevelSelectScene, BestiaryScene, Level1Scene, Level2Scene, Level3Scene, UIScene]
 };
 
 const game = new Phaser.Game(config);
