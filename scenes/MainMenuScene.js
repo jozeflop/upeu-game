@@ -19,10 +19,7 @@ class MainMenuScene extends Phaser.Scene {
                 const imageData = context.createImageData(width, height);
                 for (let i = 0; i < imageData.data.length; i += 4) {
                     const val = Math.random() * 50;
-                    imageData.data[i] = val;
-                    imageData.data[i + 1] = val;
-                    imageData.data[i + 2] = val;
-                    imageData.data[i + 3] = 255;
+                    imageData.data[i] = val; imageData.data[i + 1] = val; imageData.data[i + 2] = val; imageData.data[i + 3] = 255;
                 }
                 context.putImageData(imageData, 0, 0);
                 bgTexture.refresh();
@@ -47,43 +44,27 @@ class MainMenuScene extends Phaser.Scene {
 
     createMainMenu(width, height) {
         this.mainMenuContainer = this.add.container(width / 2, height / 2 + 50);
-
-        // Reorganizamos los botones para hacer espacio
         const playButton = this.createButton('Jugar', 0, -60, () => this.transitionToScene('LevelSelectScene'));
         const charButton = this.createButton('Personaje', 0, 0, () => this.showSubMenu(this.createCharSelectMenu));
-        const armoryButton = this.createButton('Arsenal', 0, 60, () => this.transitionToScene('ArmoryScene')); // <-- NUEVO BOTÓN
+        const armoryButton = this.createButton('Arsenal', 0, 60, () => this.transitionToScene('ArmoryScene'));
         const diffButton = this.createButton('Dificultad', 0, 120, () => this.showSubMenu(this.createDiffSelectMenu));
         const bestiaryButton = this.createButton('Bestiario', 0, 180, () => this.transitionToScene('BestiaryScene'));
-        
         this.mainMenuContainer.add([playButton, charButton, armoryButton, diffButton, bestiaryButton]);
         this.createSoundButtons(width, height);
     }
 
     createButton(text, x, y, callback) {
-        const textStyle = {
-            fontSize: '28px', fontFamily: '"Roboto", sans-serif', color: '#cccccc'
-        };
-        
+        const textStyle = { fontSize: '28px', fontFamily: '"Roboto", sans-serif', color: '#cccccc' };
         const buttonText = this.add.text(0, 0, text, textStyle).setOrigin(0.5);
-        
         const buttonWidth = 350;
         const buttonHeight = 60;
-
         const underline = this.add.line(0, buttonHeight / 2 - 5, 0, 0, 150, 0, 0xcccccc, 0.5).setVisible(false);
-
         const buttonContainer = this.add.container(x, y, [buttonText, underline]);
         buttonContainer.setSize(buttonWidth, buttonHeight);
         buttonContainer.setInteractive({ useHandCursor: true })
-            .on('pointerover', () => {
-                buttonText.setColor('#ffffff');
-                underline.setVisible(true);
-            })
-            .on('pointerout', () => {
-                buttonText.setColor('#cccccc');
-                underline.setVisible(false);
-            })
+            .on('pointerover', () => { buttonText.setColor('#ffffff'); underline.setVisible(true); })
+            .on('pointerout', () => { buttonText.setColor('#cccccc'); underline.setVisible(false); })
             .on('pointerdown', callback);
-            
         return buttonContainer;
     }
 
@@ -96,6 +77,7 @@ class MainMenuScene extends Phaser.Scene {
         });
     }
 
+    // --- FUNCIÓN DE SELECCIÓN DE PERSONAJE MODIFICADA ---
     createCharSelectMenu(width, height) {
         const subTitle = this.add.text(width / 2, 80, 'Seleccionar Sobreviviente', { fontSize: '48px', fontFamily: '"Merriweather", serif', color: '#e0e0e0' }).setOrigin(0.5);
 
@@ -105,10 +87,15 @@ class MainMenuScene extends Phaser.Scene {
             { key: 'char3', name: 'Sarge', age: 52, profession: 'Jefe de Seguridad (Retirado)', sin: 'Ignoró las brechas de seguridad del campus a cambio de sobornos.' },
             { key: 'char4', name: 'Unit 734', age: 'N/A', profession: 'Androide de Saneamiento', sin: 'Calculó que la "limpieza" más eficiente del campus implicaba la eliminación del 15% de su personal.' }
         ];
-        let currentIndex = characters.findIndex(c => c.key === this.game.registry.get('selectedCharacterKey'));
+        let currentIndex = characters.findIndex(c => c.key === (this.game.registry.get('selectedCharacterKey') || 'char1'));
+        if (currentIndex === -1) currentIndex = 0;
 
         const card = this.add.rectangle(width / 2, height / 2 + 20, 800, 450, 0x1a1a1a).setStrokeStyle(1, 0x555555);
-        const charImage = this.add.image(width / 2 - 200, height / 2 + 20, characters[currentIndex].key).setScale(0.7);
+        
+        // Creamos la imagen inicial
+        const charImage = this.add.image(width / 2 - 200, height / 2 + 20, characters[currentIndex].key);
+        // Aplicamos el escalado estandarizado
+        this.scaleImageToFit(charImage, 300, 300);
         
         const nameText = this.add.text(width / 2 + 180, height / 2 - 150, characters[currentIndex].name, { fontSize: '40px', fontFamily: '"Merriweather", serif', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5, 0);
         
@@ -132,6 +119,8 @@ class MainMenuScene extends Phaser.Scene {
 
         const updateDisplay = () => {
             charImage.setTexture(characters[currentIndex].key);
+            // Re-aplicamos el escalado cada vez que cambiamos la textura
+            this.scaleImageToFit(charImage, 300, 300);
             nameText.setText(characters[currentIndex].name);
         };
 
@@ -140,6 +129,14 @@ class MainMenuScene extends Phaser.Scene {
 
         const backButton = this.createButton('Volver', width / 2, height - 100, () => this.hideSubMenu());
         this.subMenuContainer.add([subTitle, card, charImage, nameText, storyButton, selectButton, leftArrow, rightArrow, backButton]);
+    }
+
+    // --- NUEVA FUNCIÓN HELPER PARA ESCALAR IMÁGENES ---
+    scaleImageToFit(image, maxWidth, maxHeight) {
+        const scaleX = maxWidth / image.width;
+        const scaleY = maxHeight / image.height;
+        const scale = Math.min(scaleX, scaleY);
+        image.setScale(scale);
     }
 
     showCharacterInfo(characterData) {
