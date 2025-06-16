@@ -165,12 +165,19 @@ class Level1Scene extends Phaser.Scene {
         }
     }
 
+    // --- spawnEnemy() MODIFICADO ---
     spawnEnemy(x, y) {
         const enemy = this.enemies.create(x, y, 'zombie').setScale(0.3).setCollideWorldBounds(true);
         this.physics.add.collider(enemy, this.walls);
         const aura = this.add.ellipse(x, y, 80, 80, 0xff0000, 0.3);
         this.tweens.add({ targets: aura, scaleX: 1.2, scaleY: 1.2, alpha: 0.1, duration: 1000, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
         enemy.setData('aura', aura);
+        
+        // Reproducir sonido de aparición
+        if (!this.game.registry.get('sfxMuted')) {
+            this.sound.play('sound-zombie', { volume: 0.3 });
+        }
+
         return enemy;
     }
 

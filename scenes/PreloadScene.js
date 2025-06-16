@@ -56,6 +56,7 @@ class PreloadScene extends Phaser.Scene {
         this.load.audio('ambient_music', 'assets/audio/ambient_music.mp3');
         this.load.audio('success', 'assets/audio/success.mp3');
         this.load.audio('menu_music', 'assets/audio/menu_music.mp3');
+        this.load.audio('sound-zombie', 'assets/audio/sound-zombie.mp3');
     }
     
     createGlobalTextures() {

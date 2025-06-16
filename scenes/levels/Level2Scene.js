@@ -170,6 +170,9 @@ class Level2Scene extends Phaser.Scene {
         const aura = this.add.ellipse(x, y, 80, 80, 0x00bfff, 0.3);
         this.tweens.add({ targets: aura, scaleX: 1.2, scaleY: 1.2, alpha: 0.1, duration: 1000, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
         enemy.setData('aura', aura);
+        if (!this.game.registry.get('sfxMuted')) {
+            this.sound.play('sound-zombie', { volume: 0.3 });
+        }
         return enemy;
     }
 
