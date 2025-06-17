@@ -31,7 +31,7 @@ class BestiaryScene extends Phaser.Scene {
             },
             {
                 name: 'Profesor de Cálculo',
-                description: 'Obsesionado con la probabilidad, su mente fracturada ahora materializa objetos sólidos. Su ataque es errático pero letal.',
+                description: 'Un profesor con la realidad alterada, su mente fracturada y enfermiza ahora materializa objetos sólidos.',
                 imageKey: 'zombie-nivel3',
                 projectileName: 'Mouse Ergonómico',
                 projectileDescription: 'Un periférico común convertido en un arma mortal.',
