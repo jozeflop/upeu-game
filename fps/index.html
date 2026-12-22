@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>UPEU Escape · Última asistencia</title>
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="fallback" hidden>
+      Se necesita WebGL 2. Activa la aceleración gráfica de tu navegador y vuelve a abrir el juego.
+    </div>
+    <main id="menu" hidden>
+      <div class="brand"><b>UE</b> TARAPOTO &nbsp; / &nbsp; PERÚ</div>
+      <section class="hero">
+        <div class="eyebrow">MISIÓN 01 &nbsp; // &nbsp; ÚLTIMA ASISTENCIA</div>
+        <h1>UPEU<br /><em>ESCAPE</em></h1>
+        <p>
+          Se suspendió el examen. Los infectados no se enteraron. Consigue tu carné y escapa del campus.
+        </p>
+        <button class="primary" id="play">Jugar <span>➜</span></button>
+        <div class="level">DIFICULTAD &nbsp; / &nbsp; <strong>ESTUDIANTE</strong></div>
+      </section>
+      <section class="model">
+        <div id="drag" aria-label="Arrastra para girar a Jared"></div>
+        <div class="name">
+          <button id="left" aria-label="Girar a la izquierda">‹</button>
+          <div>JARED<small>SISTEMAS &nbsp; / &nbsp; 21 AÑOS</small></div>
+          <button id="right" aria-label="Girar a la derecha">›</button>
+        </div>
+        <div class="choice"><button id="ak">AK-47</button><button id="uzi">Mini Uzi</button></div>
+      </section>
+      <div class="hint">↔ &nbsp; Arrastra para girar</div>
+    </main>
+    <div id="hud" hidden>
+      <div id="hurt"></div>
+      <div id="objective"></div>
+      <div id="guide"></div>
+      <div id="cross"></div>
+      <div id="notice"></div>
+      <div id="hp"><b>✚</b> <span></span><i></i></div>
+      <div id="ammo"><small></small><span></span> <b></b></div>
+    </div>
+    <section id="panel" hidden>
+      <div class="sheet">
+        <div class="eyebrow">M01 &nbsp; / &nbsp; ÚLTIMA ASISTENCIA</div>
+        <h2 id="headline"></h2>
+        <p id="info"></p>
+        <div id="settings">
+          <p>
+            <strong>WASD</strong> Moverse · <strong>Shift</strong> Correr ·
+            <strong>E</strong> Interactuar · <strong>Esc</strong> Pausa<br />
+            <strong>Ratón</strong> Mirar · <strong>Izquierdo</strong> Disparar ·
+            <strong>Derecho</strong> Apuntar<br />
+            <strong>1 / 2 o rueda</strong> Cambiar arma · <strong>R</strong> Recargar
+          </p>
+          <p>Dispara a la bola verde antes de que estalle. Si aparece gas, aléjate dos metros.</p>
+          <label
+            >Sensibilidad<input id="sense" type="range" min="1" max="5" step=".1" value="2"
+          /></label>
+          <label>Música<input id="music" type="range" value="26" /></label>
+          <label>Efectos<input id="fx" type="range" value="55" /></label>
+          <label
+            >Calidad<select id="quality">
+              <option value="1">Alta</option>
+              <option value=".75">Media</option>
+              <option value=".5">Baja</option>
+            </select></label
+          >
+          <label>Reducir movimiento<input type="checkbox" id="reduced" /></label>
+        </div>
+        <button class="primary" id="resume"></button><button id="home">Volver al menú</button>
+      </div>
+    </section>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
